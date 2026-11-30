@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>竹東鎮計程車價目表查詢系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 自訂捲軸樣式 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-animate {
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-recording {
+      animation: micPulse 1.4s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 頂部導覽與控制列 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 sm:py-4">
+      <!-- 標題與功能按鈕列 -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+            <!-- 計程車 SVG 圖示 -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 2h4"/><path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"/><path d="M7 14h.01"/><path d="M17 14h.01"/><rect width="18" height="8" x="3" y="10" rx="2"/><path d="M5 18v2"/><path d="M19 18v2"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">竹東鎮計程車價目表查詢系統</h1>
+            <p class="text-xs text-slate-500">新竹縣市・外縣市全區車資即時查詢與管理</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <button id="btnOpenAddModal" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            <span>新增地址與金額</span>
+          </button>
+          <button id="btnResetDefault" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-medium text-sm transition cursor-pointer" title="重設為預設價目表">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span class="hidden sm:inline">重設預設值</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 搜尋與篩選輸入列 -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <!-- 關鍵字搜尋框（含清除與語音麥克風按鈕） -->
+        <div class="relative sm:col-span-8">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </div>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="輸入或點擊右側麥克風語音搜尋（如：高鐵、工研院...）"
+            class="w-full pl-10 pr-22 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-base sm:text-sm transition"
+          />
+          <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
+            <button id="btnClearSearch" type="button" class="hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition cursor-pointer" title="清除搜尋" aria-label="清除搜尋文字">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+            </button>
+            <button id="btnVoiceSearch" type="button" class="p-2 rounded-lg bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-700 transition cursor-pointer flex items-center justify-center" title="語音查詢地名" aria-label="語音查詢地名">
+              <svg id="micIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" x2="12" y1="19" y2="22"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 地區分類篩選 -->
+        <div class="sm:col-span-4">
+          <select id="regionFilter" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-base sm:text-sm font-medium text-slate-700 transition cursor-pointer">
+            <option value="ALL">全部地區 (顯示全部)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 即時語音聆聽狀態提示條 -->
+      <div id="voiceStatusBanner" class="hidden mt-2.5 px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between gap-2 text-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="relative flex h-3 w-3 shrink-0">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+          </span>
+          <span id="voiceStatusText" class="font-semibold text-red-700 truncate">正在聆聽中… 請說出目的地名稱</span>
+        </div>
+        <button id="btnStopVoice" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-100 text-xs font-bold transition cursor-pointer">
+          停止
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區塊 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-4 sm:py-6">
+    <!-- 統計與提示資訊列 -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs sm:text-sm text-slate-500">
+      <div class="flex items-center gap-2">
+        <span id="resultCount" class="font-semibold text-slate-700">載入中...</span>
+        <span class="hidden sm:inline text-slate-300">|</span>
+        <span class="hidden sm:inline">點擊任一列可放大顯示大字體車資卡或一鍵複製</span>
+      </div>
+      <div id="activeFilterBadge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-medium text-xs">
+        <span>篩選中</span>
+        <button id="btnResetFilters" type="button" class="underline hover:text-amber-950 ml-1 cursor-pointer">清除條件</button>
+      </div>
+    </div>
+
+    <!-- 桌面版表格檢視 (md 以上顯示) -->
+    <div class="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+              <th class="py-3.5 px-5 font-bold w-44">縣市 / 鄉鎮</th>
+              <th class="py-3.5 px-5 font-bold">目的地 / 地名</th>
+              <th class="py-3.5 px-5 font-bold text-right w-40">金額（元）</th>
+              <th class="py-3.5 px-5 font-bold text-center w-44">操作</th>
+            </tr>
+          </thead>
+          <tbody id="desktopTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- JS 動態生成 -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 手機版卡片列表檢視 (md 以下顯示) -->
+    <div id="mobileCardList" class="md:hidden space-y-2.5">
+      <!-- JS 動態生成 -->
+    </div>
+
+    <!-- 無搜尋結果畫面 -->
+    <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center my-4">
+      <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/></svg>
+      </div>
+      <h3 class="text-base font-bold text-slate-800 mb-1">找不到符合的地名或金額</h3>
+      <p class="text-sm text-slate-500 mb-4">您可以嘗試更改搜尋關鍵字、切換地區，或是直接新增這筆地址資料。</p>
+      <div class="flex justify-center gap-2">
+        <button type="button" onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition cursor-pointer">顯示全部資料</button>
+        <button type="button" onclick="openAddModalWithKeyword()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition cursor-pointer">＋ 新增此地址</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-400">
+    竹東鎮計程車價目表查詢系統 • 所有修改與新增資料皆自動儲存於本機瀏覽器
+  </footer>
+
+  <!-- ========================================== -->
+  <!-- 1. 新增 / 編輯地址與金額 Modal -->
+  <!-- ========================================== -->
+  <div id="formModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden modal-animate">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 id="formModalTitle" class="text-lg font-bold text-slate-900">新增地址與金額</h2>
+        <button type="button" onclick="closeFormModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="fareForm" class="p-5 space-y-4">
+        <input type="hidden" id="editItemId" value="" />
+
+        <div>
+          <label for="inputRegion" class="block text-sm font-semibold text-slate-700 mb-1.5">縣市 / 鄉鎮地區 <span class="text-red-500">*</span></label>
+          <input
+            type="text"
+            id="inputRegion"
+            list="regionDatalist"
+            required
+            placeholder="請選擇或輸入地區（例如：竹東鎮、新竹市區）"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm"
+          />
+          <datalist id="regionDatalist"></datalist>
+          <p class="text-xs text-slate-400 mt-1">可直接從下拉清單選擇現有分類，或手動輸入新分類名稱。</p>
+        </div>
+
+        <div>
+          <label for="inputDestination" class="block text-sm font-semibold text-slate-700 mb-1.5">目的地 / 地名 <span class="text-red-500">*</span></label>
+          <input
+            type="text"
+            id="inputDestination"
+            required
+            placeholder="例如：竹東火車站、工研院中興院區"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm"
+          />
+        </div>
+
+        <div>
+          <label for="inputPrice" class="block text-sm font-semibold text-slate-700 mb-1.5">車資金額（元） <span class="text-red-500">*</span></label>
+          <div class="relative">
+            <input
+              type="text"
+              id="inputPrice"
+              required
+              placeholder="輸入數字（例如：350）或輸入「議價」"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm font-semibold"
+            />
+          </div>
+          <!-- 常用金額快速點選鈕 -->
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <span class="text-xs text-slate-400 self-center mr-1">快選：</span>
+            <button type="button" onclick="setQuickPrice('100')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-medium text-slate-700 transition cursor-pointer">100</button>
+            <button type="button" onclick="setQuickPrice('150')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-medium text-slate-700 transition cursor-pointer">150</button>
+            <button type="button" onclick="setQuickPrice('200')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-medium text-slate-700 transition cursor-pointer">200</button>
+            <button type="button" onclick="setQuickPrice('250')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-medium text-slate-700 transition cursor-pointer">250</button>
+            <button type="button" onclick="setQuickPrice('300')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-medium text-slate-700 transition cursor-pointer">300</button>
+            <button type="button" onclick="setQuickPrice('350')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-medium text-slate-700 transition cursor-pointer">350</button>
+            <button type="button" onclick="setQuickPrice('400')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-medium text-slate-700 transition cursor-pointer">400</button>
+            <button type="button" onclick="setQuickPrice('500')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-medium text-slate-700 transition cursor-pointer">500</button>
+            <button type="button" onclick="setQuickPrice('議價')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-medium text-slate-700 transition cursor-pointer">議價</button>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+          <button type="button" onclick="closeFormModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm transition cursor-pointer">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition cursor-pointer">儲存資料</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 2. 大字體車資放大卡片 Modal (方便司機/乘客確認) -->
+  <!-- ========================================== -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden modal-animate">
+      <div class="bg-amber-500 px-6 py-4 flex items-center justify-between text-white">
+        <span id="detailRegionBadge" class="px-3 py-1 rounded-full bg-white/20 text-sm font-bold tracking-wide">地區</span>
+        <button type="button" onclick="closeDetailModal()" class="p-1.5 rounded-full hover:bg-white/20 transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-6 sm:p-8 text-center">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">竹東鎮出發 ➔ 目的地</p>
+        <h3 id="detailDestination" class="text-2xl sm:text-3xl font-black text-slate-900 leading-snug mb-6 break-words">地名</h3>
+
+        <div class="bg-amber-50/80 border-2 border-amber-200 rounded-2xl py-5 px-4 mb-6">
+          <p class="text-xs font-bold text-amber-700 mb-1">公定車資金額</p>
+          <div id="detailPrice" class="text-4xl sm:text-5xl font-black text-amber-600 tracking-tight">NT$ 350</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button id="btnCopyDetail" type="button" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            <span>複製地名與金額</span>
+          </button>
+          <button id="btnEditFromDetail" type="button" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            <span>編輯此筆資料</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 3. 自訂確認對話框 Modal (取代原生 confirm) -->
+  <!-- ========================================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden modal-animate">
+      <div class="p-5">
+        <div class="w-11 h-11 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        </div>
+        <h3 id="confirmTitle" class="text-lg font-bold text-slate-900 mb-1">確認操作</h3>
+        <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed">確定要執行此操作嗎？</p>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-sm transition cursor-pointer">取消</button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 translate-y-2">
+    <div class="bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-lg text-sm font-medium flex items-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      <span id="toastMessage">已複製到剪貼簿</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 完整內建預設資料庫（竹東鎮計程車價目表全區完整資料）
+    // =========================================================================
+    const RAW_FARE_DATA = [
+      // 【新竹市區】
+      { region: "新竹市區", items: [
+        ["光復路一段", 350], ["關東路、埔頂路", 350], ["柯湖路一段", 350], ["龍山社區(科園路)", 350],
+        ["九甲埔", 350], ["新竹交流道", 350], ["水利路", 350], ["馬偕兒童醫院", 400],
+        ["科學園區", 400], ["太原路", 400], ["清大夜市口", 400], ["馬偕醫院", 400],
+        ["空軍醫院", 400], ["高翠路", 450], ["高峰路、古奇峰", 450], ["鐵道路三段以西", 450],
+        ["成功路", 450], ["樹林頭、吉羊路", 450], ["西大路", 450], ["新竹高中", 450],
+        ["新竹高商", 450], ["十八尖山", 450], ["國泰醫院", 450], ["南大路", 450],
+        ["南寮、牛埔", 500], ["延平路二段與牛埔北路、虎林街", 500], ["中華路三段與警光路", 500],
+        ["新竹殯儀館", 500], ["景觀大道旁", 500], ["青草湖(周邊)", 500], ["青草湖煙波飯店", 500],
+        ["茄苳交流道", 500], ["延平路二段與浸水北街", 550], ["中華、玄奘大學", 550], ["元培科大", 550],
+        ["大庄、三姓橋", 550], ["西濱路一段與港北路", 550], ["香山交流道", 600], ["內湖、南隘、港南", 600]
+      ]},
+      // 【竹東鎮】
+      { region: "竹東鎮", items: [
+        ["市區", 100], ["東泰高中", 100], ["老爺山莊、一字測", 150], ["分水龍、竹東慈惠堂", 150],
+        ["凱旋大地", 150], ["五豐八、九庄", 150], ["美之城、藝術村", 150], ["小沙坑", 150],
+        ["中興路一段", 150], ["良奇、三、四重埔", 150], ["員崠國中", 150], ["軟橋砂石場", 200],
+        ["陸豐國小(含附近)", 200], ["大同駕訓班", 200], ["金福街13、15巷", 200], ["竹東垃圾山", 200],
+        ["天雷寺", 200], ["中興路過二高橋", 200], ["燥樹排", 250], ["二重埔民族路", 250],
+        ["員山路", 250], ["學府路過OK便利商店", 250], ["工研院第一門(東門)", 250], ["公道路、員山車站", 250],
+        ["雲南路", 250], ["工研院第二門(西門)", 300], ["五指山口", 300], ["竹中口、竹中火車站", 300],
+        ["竹美路一段", 300], ["公道路過興隆大橋", 300], ["放翁清境", 300], ["柯仔湖、柯湖路", 300],
+        ["水仙路", 300], ["竹美路二段", 350], ["鹿鳴山莊", 350], ["上坪", 400],
+        ["尖筆窩", 400], ["觀音禪寺、文昌廟", 450], ["五指山灶君堂", 550]
+      ]},
+      // 【芎林鄉】
+      { region: "芎林鄉", items: [
+        ["石壁潭", 150], ["芎林、官屋", 200], ["番茄大王、寶芝林", 200], ["芎林王爺坑", 200],
+        ["秀湖、五龍", 200], ["保順安養院", 200], ["文德路照相機", 250], ["飛鳳山、水坑", 250],
+        ["敏實萊爾富(文山路)", 250], ["五龍、五華工業區", 250], ["過文明路(新中正橋)", 250],
+        ["嘉慶社區", 300], ["富林路過舊中正橋", 300], ["芎林大矽谷", 300], ["赤柯寮、金雞蛋", 300],
+        ["金雞蛋隧道過", 350]
+      ]},
+      // 【橫山鄉】
+      { region: "橫山鄉", items: [
+        ["橫山、新庄街", 150], ["磚窯廠、韓屋落雨松", 200], ["油羅溪橋", 200], ["田寮、屯子", 200],
+        ["頭份林", 200], ["香園窩口", 200], ["大肚國小", 250], ["十分寮", 250],
+        ["橫山國中", 250], ["粗坑", 250], ["上南河", 300], ["大山背(小木屋)", 300],
+        ["豐鄉、小瀑布", 300], ["溫馨庭園", 300], ["下南河", 300], ["沙坑、八十分", 300],
+        ["豐田", 350], ["大山背樂善堂", 350], ["九華山莊", 350], ["內灣", 400],
+        ["東窩、馬福", 400], ["太平地", 400], ["過太平地", 450], ["野漾", 450]
+      ]},
+      // 【北埔鄉】
+      { region: "北埔鄉", items: [
+        ["北埔印象咖啡", 150], ["北埔第一站", 200], ["綠世界內", 200], ["大湖", 200],
+        ["上大湖", 250], ["老頭擺、梅園", 250], ["北埔國中", 250], ["南埔、金剛寺", 250],
+        ["鴻福球場", 250], ["郵局下坡", 250], ["北埔落羽松", 250], ["濟化宮、南坑", 350],
+        ["下大湖", 300], ["大義山莊", 350], ["冷泉", 400], ["觀音仙水", 450]
+      ]},
+      // 【峨眉鄉】
+      { region: "峨眉鄉", items: [
+        ["中興莊", 300], ["峨眉", 300], ["葫蘆肚", 350], ["峨眉國中", 350],
+        ["石井", 400], ["富興", 450], ["珊珠湖", 500], ["獅頭山", 500], ["十二寮", 500]
+      ]},
+      // 【寶山鄉】
+      { region: "寶山鄉", items: [
+        ["寶山水庫", 300], ["寶二水庫", 300], ["寶山", 400], ["楓橋派出所", 400],
+        ["雙溪", 450], ["雙園路二段", 450], ["油田", 450], ["明湖路花園新城", 450],
+        ["新湖路一、二段", 450], ["新湖路三段", 500], ["三峰", 500], ["新城", 550]
+      ]},
+      // 【竹北市】
+      { region: "竹北市", items: [
+        ["東海、東海二、三街", 300], ["東海與興隆路口", 350], ["六家、高鐵周邊", 350], ["六家國中、郵局", 350],
+        ["東元醫院", 400], ["中華路", 400], ["過竹北高速公路", 400], ["勝利八路以北", 400],
+        ["溪州路", 400], ["溪州路以西", 450], ["中正東西路", 450], ["縣政二路左轉中山路", 450],
+        ["台元園區", 450], ["中華路過鳳山溪橋", 500], ["鳳岡路一段", 500], ["麻園、白地", 500],
+        ["豐田國小", 500], ["鳳岡、鳳岡路二段", 550]
+      ]},
+      // 【新豐鄉】
+      { region: "新豐鄉", items: [
+        ["過明星科大", 550], ["新豐球場", 600], ["忠信高工", 600], ["鳳鼻超過", 600],
+        ["小叮噹", 650], ["新庄子、紅毛港", 650], ["埔和", 650], ["蚵殼港", 650],
+        ["圓山子", 650], ["香園教養院", 700], ["中國科技大學", 700]
+      ]},
+      // 【關西鎮】
+      { region: "關西鎮", items: [
+        ["新城", 400], ["亞森果園", 400], ["石光", 450], ["坪林", 450],
+        ["關西", 450], ["水汴頭", 450], ["牛欄河", 500], ["水母娘廟", 500],
+        ["關西營區", 500], ["關西休息站", 500], ["山溪地球場", 600], ["六福村", 600],
+        ["涵谷關", 600], ["玉山國小周邊", 650], ["小人國", 650], ["錦山", 650], ["金鳥樂園", 750]
+      ]},
+      // 【新埔鎮】
+      { region: "新埔鎮", items: [
+        ["柑園岡、景觀", 250], ["寶石派出所", 350], ["新埔", 350], ["犁頭山", 400],
+        ["遠東紡織", 400], ["內思高中", 400], ["新埔義民路一段", 400], ["新埔過台塑/7-11", 450],
+        ["新埔往關西過第二個加油站", 450], ["義民路三段", 450], ["義民廟", 450], ["昌益社區", 450],
+        ["太平窩、九芎湖", 450], ["大茅埔", 550], ["照門", 550], ["南園、三洽水", 550],
+        ["榕樹下、紅燈區", 600]
+      ]},
+      // 【五峰鄉】
+      { region: "五峰鄉", items: [
+        ["河頭、檢查哨", 400], ["天使(甘霖)之家", 400], ["十八兒", 450], ["五峰鄉公所", 450],
+        ["(舊)十八兒", 450], ["泰(太)平", 500], ["花園", 500], ["和平部落", 500],
+        ["上比來", 500], ["大隘", 600], ["大隘派出所", 600], ["高峰", 600],
+        ["茅埔(園)", 650], ["進矮靈祭裡面", 650], ["上大隘", 650], ["天湖", 700],
+        ["桃山", 700], ["竹林", 800], ["清泉", 800], ["觀雲亭", 850],
+        ["山上人家", 900], ["白蘭", 1100], ["土場", 1100], ["大坪苗圃", 1200],
+        ["雪霸農場", 1200], ["雪霸宿舍", 1500], ["觀霧", 2100]
+      ]},
+      // 【湖口鄉】
+      { region: "湖口鄉", items: [
+        ["甲山", 500], ["湖口營區", 550], ["湖口交流道、工業區", 550], ["湖口休息站", 550],
+        ["忠信高中", 600], ["湖口老街", 600], ["仰德高工", 600], ["仁慈醫院", 650],
+        ["新湖口(王爺壟)", 650], ["長安、長安裝甲兵", 750]
+      ]},
+      // 【尖石鄉】
+      { region: "尖石鄉", items: [
+        ["尖石", 400], ["尖石二號橋(尖石全家右轉)", 450], ["嘉樂", 500], ["馬胎", 550],
+        ["新樂", 550], ["天打那", 550], ["馬胎過義興國小三叉路口", 600], ["水田", 600],
+        ["天然谷", 600], ["比麟", 600], ["水田新樂教會", 650], ["小錦屏", 650],
+        ["拉號", 650], ["煤源", 650], ["梅花", 650], ["梅花國小", 650],
+        ["美人湯溫泉", 650], ["那羅", 650], ["梅花教會", 700], ["六號花園", 700],
+        ["八五山", 750], ["宇老", 1200], ["高台", 1400], ["玉峰", 1500],
+        ["上田埔", 1600], ["下田埔", 1700], ["李棟山", 1800], ["石磊", 1800],
+        ["秀巒", 2100], ["泰平", 2200], ["泰崗", 2500], ["錦路", 2700],
+        ["新光", 3300], ["鎮西堡", 3700], ["養老", 3700], ["司馬庫斯", 4000]
+      ]},
+      // 【基隆市】
+      { region: "基隆市", items: [
+        ["五堵、六堵", 2000], ["七堵、八堵", 2100], ["基隆市區", 2200], ["八斗子", 2600]
+      ]},
+      // 【台北市】
+      { region: "台北市", items: [
+        ["故宮", 1800], ["中山區", 1800], ["大同區", 1800], ["大安區", 1800],
+        ["中正區", 1800], ["萬華區", 1800], ["文山區", 1800], ["士林區", 1900],
+        ["大直", 1900], ["松山區", 1900], ["松山機場", 1900], ["信義區", 1900],
+        ["木柵", 1900], ["台北榮總", 2000], ["石牌", 2000], ["景美", 2000],
+        ["天母", 2000], ["內湖區", 2000], ["南港區", 2000], ["北投區", 2000],
+        ["關渡", 2200], ["指南宮", 2200], ["陽明山", 2200]
+      ]},
+      // 【新北市】
+      { region: "新北市", items: [
+        ["鶯歌", 1300], ["三峽", 1300], ["山佳", 1400], ["林口、長庚", 1500],
+        ["土城", 1500], ["中和、板橋", 1600], ["迴龍", 1600], ["樹林", 1600],
+        ["下寮", 1600], ["觀音山", 1700], ["泰山、五股", 1700], ["三重、蘆洲", 1700],
+        ["永和", 1700], ["新莊", 1800], ["戒子寮", 1800], ["八里", 1800],
+        ["台北港", 1900], ["新店、安坑", 1900], ["深坑", 2100], ["花園新城", 2200],
+        ["汐止", 2300], ["石碇", 2400], ["小溪頭", 2400], ["淡水", 2400],
+        ["烏來", 2500], ["十分瀑布", 2500], ["平溪", 2600], ["三芝", 2900],
+        ["坪林", 2900], ["雙溪", 2900], ["石門", 3000], ["金山", 3000],
+        ["鼻頭角", 3000], ["貢寮", 3000], ["十八王公", 3100], ["瑞芳", 3100],
+        ["九份", 3100], ["萬里", 3100], ["野柳", 3100], ["福隆", 3100]
+      ]},
+      // 【桃園縣市】
+      { region: "桃園縣市", items: [
+        ["銅鑼圈", 550], ["渴望園區", 600], ["龍潭", 650], ["龍潭園區", 700],
+        ["石門水庫", 700], ["804醫院", 700], ["陸總部", 700], ["龍城營區", 700],
+        ["十一份", 700], ["員樹林", 800], ["山仔頂", 800], ["楊梅", 900],
+        ["崎頂、僑愛", 900], ["大溪交流道", 900], ["幼獅", 1000], ["埔心", 1000],
+        ["富岡", 1000], ["大溪", 1000], ["永安", 1000], ["平鎮", 1000],
+        ["舊港(笨港)", 1100], ["龍岡", 1100], ["中壢市區", 1100], ["新屋", 1100],
+        ["慈湖", 1200], ["大湳", 1200], ["八德", 1200], ["內壢", 1300],
+        ["桃園市", 1400], ["觀音", 1400], ["大園、青埔", 1400], ["南崁、蘆竹", 1400],
+        ["桃園高鐵站", 1500], ["竹圍、龜山", 1600], ["三民", 1700], ["復興", 2100],
+        ["羅浮", 2600], ["巴陵", 2900], ["上巴陵", 2900], ["中正機場(送)", 1400],
+        ["中正機場(接)", 1400], ["中正機場X2", 2000]
+      ]},
+      // 【苗栗縣市】
+      { region: "苗栗縣市", items: [
+        ["斗煥坪", 550], ["頭份市", 650], ["三灣", 650], ["后庄", 650],
+        ["竹南工業區", 650], ["獅頭山(尾)", 700], ["三灣中港溪橋", 700], ["三灣下林坪", 700],
+        ["竹南", 750], ["永和山", 750], ["海口、中港", 800], ["尖山", 800],
+        ["南庄", 900], ["大坪", 900], ["造橋、大山", 1000], ["明德水庫", 1100],
+        ["東河", 1100], ["向天湖", 1100], ["獅潭", 1200], ["後龍", 1200],
+        ["頭屋", 1200], ["蓬萊", 1300], ["苗栗市", 1300], ["公館", 1300],
+        ["鹿場", 1400], ["通霄", 1400], ["汶水", 1500], ["仙山", 1500],
+        ["銅鑼", 1500], ["大湖", 1600], ["三義", 1600], ["苑裡", 1700],
+        ["鯉魚潭", 1800], ["泰安溫泉", 1800], ["卓蘭", 1900], ["馬拉邦山", 1900]
+      ]},
+      // 【台中縣市】
+      { region: "台中縣市", items: [
+        ["大甲", 1800], ["外埔", 1800], ["后里", 1800], ["豐原", 1900],
+        ["神岡", 1900], ["潭子", 2000], ["石岡", 2000], ["清水", 2100],
+        ["東勢", 2100], ["大雅", 2200], ["清泉崗", 2200], ["龍井", 2200],
+        ["台中市", 2200], ["沙鹿、梧棲", 2200], ["大里、太平", 2400], ["成功嶺", 2400],
+        ["省議會", 2400], ["大肚", 2500], ["霧峰、烏日", 2500], ["和平鄉", "議價"]
+      ]},
+      // 【南投縣市】
+      { region: "南投縣市", items: [
+        ["草屯", 2800], ["中興新村", 3100], ["國姓", 3200], ["南投市", 3300],
+        ["竹山", 3400], ["魚池、日月潭", 3400], ["埔里", 3500], ["集集", 3600],
+        ["水里", 3700], ["鹿谷、溪頭", 3700], ["霧社", 3800], ["廬山", 3900],
+        ["清境農場", 4200], ["中埔", 4300], ["仁愛鄉", "議價"], ["信義鄉", "議價"]
+      ]},
+      // 【彰化縣市】
+      { region: "彰化縣市", items: [
+        ["彰化市", 2700], ["和美", 2700], ["伸港", 2700], ["鹿港", 2900],
+        ["花壇", 2900], ["員林", 3000], ["溪湖", 3000], ["福興", 3000],
+        ["芬園", 3100], ["北斗", 3100], ["二林", 3200], ["溪州", 3100],
+        ["田中", 3200], ["芳苑", 3200], ["大城", 3300]
+      ]},
+      // 【嘉義縣市】
+      { region: "嘉義縣市", items: [
+        ["大林", 3900], ["民雄", 4000], ["新港", 4000], ["嘉義市", 4100],
+        ["朴子", 4300], ["布袋", 4300], ["梅山", 4300], ["水上", 4300],
+        ["太保", 4400], ["阿里山", 6100]
+      ]},
+      // 【雲林縣】
+      { region: "雲林縣", items: [
+        ["西螺", 3300], ["斗南", 3400], ["虎尾", 3400], ["土庫", 3500],
+        ["麥寮", 3500], ["崙背", 3500], ["莿桐", 3500], ["斗六市", 3600],
+        ["台西", 3600], ["林內", 3600], ["元長", 3600], ["北港", 3800],
+        ["四湖", 3800], ["古坑", 3800]
+      ]},
+      // 【台南縣】
+      { region: "台南縣", items: [
+        ["新營", 4400], ["鹽水", 4400], ["學甲", 4400], ["白河", 4400],
+        ["佳里", 4500], ["麻豆", 4500], ["善化", 4600], ["官田", 4600],
+        ["永康", 4900], ["台南市", 5100], ["關廟", 5100], ["新化", 5100], ["仁德", 5100]
+      ]},
+      // 【高雄縣市】
+      { region: "高雄縣市", items: [
+        ["岡山", 5700], ["楠梓", 5700], ["旗山", 5700], ["路竹、阿蓮", 5700],
+        ["茄萣、湖內", 5700], ["甲仙", 5800], ["大社、仁武", 5900], ["澄清湖", 5900],
+        ["燕巢", 5900], ["彌陀、梓官", 6000], ["大樹、鳥松", 6100], ["美濃", 6100],
+        ["小港", 6200], ["大寮", 6200], ["高雄市", 6200], ["鳳山", 6200],
+        ["旗津", 6300], ["林園", 6400]
+      ]},
+      // 【屏東縣市】
+      { region: "屏東縣市", items: [
+        ["里港", 6100], ["高樹", 6600], ["九如", 6600], ["鹽埔", 6600],
+        ["屏東市", 7100], ["東港", 7100], ["萬丹", 7100], ["南州", 7100],
+        ["三地門", 7100], ["萬巒", 7100], ["麟洛", 7100], ["竹田", 7100],
+        ["長治", 7100], ["林邊", 7100], ["佳冬", 7100], ["枋寮", 7100],
+        ["楓港", 7100], ["潮州", 7200], ["車程", 8100], ["恆春", 8400], ["墾丁", 8400]
+      ]},
+      // 【宜蘭縣市】
+      { region: "宜蘭縣市", items: [
+        ["壯圍", 3200], ["礁溪", 3300], ["員山", 3400], ["三星", 3400],
+        ["五結", 3400], ["宜蘭市", 3500], ["頭城", 3600], ["羅東", 3700],
+        ["冬山河", 3700], ["蘇澳", 3900], ["南方澳", 3900], ["東澳", 4400], ["南澳", 4400]
+      ]},
+      // 【中橫路段】
+      { region: "中橫路段", items: [
+        ["谷關", 3200], ["梨山", 3800], ["大禹嶺", 4200], ["合歡山", 4400],
+        ["天祥", 5000], ["太魯閣", 5200]
+      ]},
+      // 【台東縣市】
+      { region: "台東縣市", items: [
+        ["知本", 9700], ["台東市", 9700], ["關山", 9700], ["卑南", 9700],
+        ["池上", 9700], ["太麻里", 9700], ["鹿野", 9700], ["成功", 9700]
+      ]},
+      // 【花蓮縣市】
+      { region: "花蓮縣市", items: [
+        ["新城", 6400], ["花蓮市", 6800], ["吉安", 7000], ["秀林", 7000],
+        ["壽豐", 7300], ["鳳林", 7800], ["光復", 8700], ["瑞穗", 9000],
+        ["富里", 9200], ["玉里", 9700]
+      ]}
+    ];
+
+    const STORAGE_KEY = 'zhudong_taxi_fares_v1';
+
+    // 將原始巢狀資料轉換為扁平物件陣列
+    function buildDefaultDataset() {
+      const list = [];
+      let counter = 1;
+      RAW_FARE_DATA.forEach(group => {
+        group.items.forEach(([destination, price]) => {
+          list.push({
+            id: `fare_${counter++}`,
+            region: group.region,
+            destination: destination,
+            price: price
+          });
+        });
+      });
+      return list;
+    }
+
+    // 狀態變數
+    let fares = [];
+    let currentSearch = '';
+    let currentRegion = 'ALL';
+    let currentDetailItem = null;
+    let confirmCallback = null;
+    let recognition = null;
+    let isRecording = false;
+    let lastTranscript = '';
+
+    // DOM 元素參考
+    const searchInput = document.getElementById('searchInput');
+    const btnClearSearch = document.getElementById('btnClearSearch');
+    const btnVoiceSearch = document.getElementById('btnVoiceSearch');
+    const voiceStatusBanner = document.getElementById('voiceStatusBanner');
+    const voiceStatusText = document.getElementById('voiceStatusText');
+    const btnStopVoice = document.getElementById('btnStopVoice');
+    const regionFilter = document.getElementById('regionFilter');
+    const desktopTableBody = document.getElementById('desktopTableBody');
+    const mobileCardList = document.getElementById('mobileCardList');
+    const emptyState = document.getElementById('emptyState');
+    const resultCount = document.getElementById('resultCount');
+    const activeFilterBadge = document.getElementById('activeFilterBadge');
+
+    // 初始化系統
+    function init() {
+      loadFromStorage();
+      populateRegionDropdowns();
+      initSpeechRecognition();
+      renderList();
+      bindEvents();
+    }
+
+    // 從 localStorage 載入資料
+    function loadFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            fares = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('讀取 localStorage 失敗:', e);
+      }
+      fares = buildDefaultDataset();
+      saveToStorage();
+    }
+
+    // 儲存至 localStorage
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(fares));
+      } catch (e) {
+        console.error('寫入 localStorage 失敗:', e);
+        showToast('儲存失敗，瀏覽器空間可能已滿');
+      }
+    }
+
+    // 更新地區下拉選單與新增表單的 datalist
+    function populateRegionDropdowns() {
+      const regions = [];
+      fares.forEach(item => {
+        if (!regions.includes(item.region)) {
+          regions.push(item.region);
+        }
+      });
+
+      const previousSelection = regionFilter.value;
+      regionFilter.innerHTML = `<option value="ALL">全部地區（共 ${fares.length} 筆）</option>`;
+      regions.forEach(reg => {
+        const count = fares.filter(f => f.region === reg).length;
+        const opt = document.createElement('option');
+        opt.value = reg;
+        opt.textContent = `${reg} (${count})`;
+        regionFilter.appendChild(opt);
+      });
+
+      if (regions.includes(previousSelection)) {
+        regionFilter.value = previousSelection;
+      } else {
+        regionFilter.value = 'ALL';
+        currentRegion = 'ALL';
+      }
+
+      // 更新新增/編輯表單的自動完成清單
+      const datalist = document.getElementById('regionDatalist');
+      datalist.innerHTML = '';
+      regions.forEach(reg => {
+        const opt = document.createElement('option');
+        opt.value = reg;
+        datalist.appendChild(opt);
+      });
+    }
+
+    // 關鍵字高亮度處理 (支援台/臺通用比對)
+    function highlightText(text, query) {
+      if (!query) return escapeHtml(text);
+      const safeText = escapeHtml(text);
+      // 建立支援「台」與「臺」互換的正規表達式
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[台臺]/g, '[台臺]');
+      const regex = new RegExp(`(${escapedQuery})`, 'gi');
+      return safeText.replace(regex, '<mark class="bg-amber-200 text-amber-950 font-bold px-0.5 rounded-xs">$1</mark>');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // 格式化金額顯示
+    function formatPriceDisplay(price) {
+      if (typeof price === 'number' || !isNaN(Number(price))) {
+        return `<span class="text-xs font-normal text-slate-400 mr-0.5">$</span>${Number(price).toLocaleString()}`;
+      }
+      return escapeHtml(price);
+    }
+
+    function formatPricePlain(price) {
+      if (typeof price === 'number' || !isNaN(Number(price))) {
+        return `${Number(price)} 元`;
+      }
+      return String(price);
+    }
+
+    // 篩選資料
+    function getFilteredFares() {
+      const q = currentSearch.trim().toLowerCase().replace(/臺/g, '台');
+      return fares.filter(item => {
+        const matchRegion = currentRegion === 'ALL' || item.region === currentRegion;
+        if (!matchRegion) return false;
+        if (!q) return true;
+
+        const normRegion = item.region.toLowerCase().replace(/臺/g, '台');
+        const normDest = item.destination.toLowerCase().replace(/臺/g, '台');
+        const normPrice = String(item.price).toLowerCase();
+
+        // 支援多關鍵字空白分隔搜尋（例如：「新竹 醫院」）
+        const keywords = q.split(/\s+/).filter(Boolean);
+        return keywords.every(kw =>
+          normRegion.includes(kw) || normDest.includes(kw) || normPrice.includes(kw)
+        );
+      });
+    }
+
+    // 渲染表格與手機卡片
+    function renderList() {
+      const filtered = getFilteredFares();
+      const hasSearch = currentSearch.trim().length > 0;
+      const isFiltering = hasSearch || currentRegion !== 'ALL';
+
+      resultCount.textContent = `顯示 ${filtered.length} 筆資料（總計 ${fares.length} 筆）`;
+      if (isFiltering) {
+        activeFilterBadge.classList.remove('hidden');
+        activeFilterBadge.classList.add('inline-flex');
+      } else {
+        activeFilterBadge.classList.add('hidden');
+        activeFilterBadge.classList.remove('inline-flex');
+      }
+
+      if (filtered.length === 0) {
+        desktopTableBody.innerHTML = '';
+        mobileCardList.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      const query = currentSearch.trim();
+
+      // 金額高亮度樣式（搜尋時特別突顯金額）
+      const priceHighlightClass = hasSearch
+        ? 'bg-amber-100 text-amber-700 ring-2 ring-amber-400/70 px-2.5 py-1 rounded-xl'
+        : 'text-amber-600';
+
+      // 1. 生成桌面版表格列
+      const desktopRows = filtered.map(item => {
+        const regionHtml = highlightText(item.region, query);
+        const destHtml = highlightText(item.destination, query);
+        const priceHtml = formatPriceDisplay(item.price);
+
+        return `
+          <tr onclick="openDetailModal('${item.id}')" class="group hover:bg-amber-50/60 transition cursor-pointer">
+            <td class="py-3.5 px-5">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 group-hover:bg-white border border-slate-200/70">
+                ${regionHtml}
+              </span>
+            </td>
+            <td class="py-3.5 px-5 font-bold text-slate-800 text-base">
+              ${destHtml}
+            </td>
+            <td class="py-3.5 px-5 text-right">
+              <span class="inline-block font-black text-xl tracking-tight ${priceHighlightClass}">
+                ${priceHtml}
+              </span>
+            </td>
+            <td class="py-3.5 px-5 text-center" onclick="event.stopPropagation()">
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <button type="button" onclick="copyFareText('${item.id}')" class="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition cursor-pointer" title="複製地名與金額">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                </button>
+                <button type="button" onclick="openEditModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-600 hover:bg-blue-100 transition cursor-pointer">
+                  編輯
+                </button>
+                <button type="button" onclick="confirmDelete('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition cursor-pointer">
+                  刪除
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      desktopTableBody.innerHTML = desktopRows;
+
+      // 2. 生成手機版卡片
+      const mobileCards = filtered.map(item => {
+        const regionHtml = highlightText(item.region, query);
+        const destHtml = highlightText(item.destination, query);
+        const priceHtml = formatPriceDisplay(item.price);
+
+        return `
+          <div onclick="openDetailModal('${item.id}')" class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 active:scale-[0.99] transition cursor-pointer">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-600 mb-1.5">
+                  ${regionHtml}
+                </span>
+                <h3 class="text-base font-bold text-slate-900 leading-snug break-words">
+                  ${destHtml}
+                </h3>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-black text-2xl tracking-tight ${priceHighlightClass}">
+                  ${priceHtml}
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between" onclick="event.stopPropagation()">
+              <button type="button" onclick="copyFareText('${item.id}')" class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 py-1 px-2 rounded-lg bg-slate-50 active:bg-slate-200 transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                <span>複製</span>
+              </button>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="openEditModal('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-600 active:bg-blue-100 transition cursor-pointer">
+                  編輯
+                </button>
+                <button type="button" onclick="confirmDelete('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-600 active:bg-red-100 transition cursor-pointer">
+                  刪除
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      mobileCardList.innerHTML = mobileCards;
+    }
+
+    // =========================================================================
+    // 2. 新增 / 編輯功能
+    // =========================================================================
+    const formModal = document.getElementById('formModal');
+    const fareForm = document.getElementById('fareForm');
+    const formModalTitle = document.getElementById('formModalTitle');
+    const editItemId = document.getElementById('editItemId');
+    const inputRegion = document.getElementById('inputRegion');
+    const inputDestination = document.getElementById('inputDestination');
+    const inputPrice = document.getElementById('inputPrice');
+
+    function openAddModal(prefillDest = '') {
+      formModalTitle.textContent = '新增地址與金額';
+      editItemId.value = '';
+      inputRegion.value = currentRegion !== 'ALL' ? currentRegion : '';
+      inputDestination.value = prefillDest;
+      inputPrice.value = '';
+      formModal.classList.remove('hidden');
+      formModal.classList.add('flex');
+      setTimeout(() => {
+        if (!inputRegion.value) inputRegion.focus();
+        else inputDestination.focus();
+      }, 50);
+    }
+
+    function openAddModalWithKeyword() {
+      openAddModal(currentSearch.trim());
+    }
+
+    function openEditModal(id) {
+      const item = fares.find(f => f.id === id);
+      if (!item) return;
+
+      closeDetailModal();
+      formModalTitle.textContent = '修改地址與金額';
+      editItemId.value = item.id;
+      inputRegion.value = item.region;
+      inputDestination.value = item.destination;
+      inputPrice.value = item.price;
+
+      formModal.classList.remove('hidden');
+      formModal.classList.add('flex');
+      setTimeout(() => inputDestination.focus(), 50);
+    }
+
+    function closeFormModal() {
+      formModal.classList.add('hidden');
+      formModal.classList.remove('flex');
+    }
+
+    function setQuickPrice(val) {
+      inputPrice.value = val;
+    }
+
+    fareForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const region = inputRegion.value.trim();
+      const destination = inputDestination.value.trim();
+      let rawPrice = inputPrice.value.trim();
+
+      if (!region || !destination || !rawPrice) return;
+
+      // 若為純數字則轉為 Number 型別
+      const numericPrice = Number(rawPrice);
+      const finalPrice = (!isNaN(numericPrice) && rawPrice !== '') ? numericPrice : rawPrice;
+
+      const id = editItemId.value;
+      if (id) {
+        // 修改現有資料
+        const idx = fares.findIndex(f => f.id === id);
+        if (idx !== -1) {
+          fares[idx] = { ...fares[idx], region, destination, price: finalPrice };
+          showToast('已更新地址與金額');
+        }
+      } else {
+        // 新增資料（插入至該地區的第一筆，或最前方）
+        const newItem = {
+          id: 'fare_' + Date.now(),
+          region,
+          destination,
+          price: finalPrice
+        };
+        const regionIdx = fares.findIndex(f => f.region === region);
+        if (regionIdx !== -1) {
+          fares.splice(regionIdx, 0, newItem);
+        } else {
+          fares.unshift(newItem);
+        }
+        showToast('已成功新增地址與金額');
+      }
+
+      saveToStorage();
+      populateRegionDropdowns();
+      renderList();
+      closeFormModal();
+    });
+
+    // =========================================================================
+    // 3. 大字體車資卡片檢視 & 複製功能
+    // =========================================================================
+    const detailModal = document.getElementById('detailModal');
+    const detailRegionBadge = document.getElementById('detailRegionBadge');
+    const detailDestination = document.getElementById('detailDestination');
+    const detailPrice = document.getElementById('detailPrice');
+
+    function openDetailModal(id) {
+      const item = fares.find(f => f.id === id);
+      if (!item) return;
+      currentDetailItem = item;
+
+      detailRegionBadge.textContent = item.region;
+      detailDestination.textContent = item.destination;
+      detailPrice.textContent = (typeof item.price === 'number' || !isNaN(Number(item.price)))
+        ? `NT$ ${Number(item.price).toLocaleString()}`
+        : item.price;
+
+      detailModal.classList.remove('hidden');
+      detailModal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      detailModal.classList.add('hidden');
+      detailModal.classList.remove('flex');
+      currentDetailItem = null;
+    }
+
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`已複製：「${text}」`);
+      } catch (err) {
+        showToast('複製失敗，請手動選取');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copyFareText(id) {
+      const item = fares.find(f => f.id === id);
+      if (!item) return;
+      const text = `竹東出發 ➔ ${item.region} ${item.destination}：${formatPricePlain(item.price)}`;
+      copyTextToClipboard(text);
+    }
+
+    // =========================================================================
+    // 4. 刪除與重設預設值（自訂確認視窗）
+    // =========================================================================
+    const confirmModal = document.getElementById('confirmModal');
+    const confirmTitle = document.getElementById('confirmTitle');
+    const confirmMessage = document.getElementById('confirmMessage');
+    const btnConfirmOk = document.getElementById('btnConfirmOk');
+    const btnConfirmCancel = document.getElementById('btnConfirmCancel');
+
+    function showConfirmDialog(title, message, onConfirm) {
+      confirmTitle.textContent = title;
+      confirmMessage.textContent = message;
+      confirmCallback = onConfirm;
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+    }
+
+    function closeConfirmDialog() {
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    btnConfirmCancel.addEventListener('click', closeConfirmDialog);
+    btnConfirmOk.addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') {
+        confirmCallback();
+      }
+      closeConfirmDialog();
+    });
+
+    function confirmDelete(id) {
+      const item = fares.find(f => f.id === id);
+      if (!item) return;
+      showConfirmDialog(
+        '確定要刪除此筆資料？',
+        `即將刪除「${item.region} - ${item.destination}（${formatPricePlain(item.price)}）」，刪除後無法復原。`,
+        () => {
+          fares = fares.filter(f => f.id !== id);
+          saveToStorage();
+          populateRegionDropdowns();
+          renderList();
+          showToast('已刪除該筆資料');
+        }
+      );
+    }
+
+    function confirmResetDefault() {
+      showConfirmDialog(
+        '重設為預設價目表？',
+        '這將會清除您所有手動新增與修改的紀錄，並還原為原始的竹東鎮計程車價目表。確定要還原嗎？',
+        () => {
+          fares = buildDefaultDataset();
+          saveToStorage();
+          resetAllFilters();
+          populateRegionDropdowns();
+          renderList();
+          showToast('已還原為預設價目表');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 5. 事件綁定與輔助工具
+    // =========================================================================
+    function resetAllFilters() {
+      currentSearch = '';
+      currentRegion = 'ALL';
+      searchInput.value = '';
+      regionFilter.value = 'ALL';
+      btnClearSearch.classList.add('hidden');
+      renderList();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMessage');
+      toastMsg.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 6. 語音查詢功能（Web Speech API）
+    // =========================================================================
+    // 清理口語贅字與標點符號，讓駕駛或乘客說「去高鐵站多少錢」也能精準搜尋
+    function cleanVoiceKeyword(rawText) {
+      if (!rawText) return '';
+      let text = rawText.trim();
+      // 去除常見句尾與句中標點符號
+      text = text.replace(/[。，、？！；：「」『』（）()\s]+/g, '');
+      // 去除常見開頭口語動詞與禮貌用語
+      text = text.replace(/^(請問|我想|我要|幫我|麻煩|帶我|載我|開往|前往|出發|從竹東)?(去|到|往)?/g, '');
+      // 去除常見結尾詢問車資用語
+      text = text.replace(/(要多少錢|多少錢|多少|幾多錢|幾元|車資|車費|價錢|價格|怎麼算|站|那邊|附近|這裡|那裡)$/g, '');
+      // 若去除「站」後變成空字串則保留原關鍵字
+      return text || rawText.replace(/[。，、？！\s]+/g, '').trim();
+    }
+
+    function setVoiceUIState(recording, statusMsg = '') {
+      isRecording = recording;
+      if (recording) {
+        btnVoiceSearch.classList.remove('bg-amber-100', 'hover:bg-amber-200', 'text-amber-700');
+        btnVoiceSearch.classList.add('bg-red-500', 'hover:bg-red-600', 'text-white', 'mic-recording');
+        voiceStatusText.textContent = statusMsg || '正在聆聽中… 請說出目的地名稱';
+        voiceStatusBanner.classList.remove('hidden');
+      } else {
+        btnVoiceSearch.classList.add('bg-amber-100', 'hover:bg-amber-200', 'text-amber-700');
+        btnVoiceSearch.classList.remove('bg-red-500', 'hover:bg-red-600', 'text-white', 'mic-recording');
+        voiceStatusBanner.classList.add('hidden');
+      }
+    }
+
+    function applyVoiceSearchResult(rawTranscript) {
+      const cleaned = cleanVoiceKeyword(rawTranscript);
+      if (!cleaned) return;
+
+      currentSearch = cleaned;
+      searchInput.value = cleaned;
+      btnClearSearch.classList.remove('hidden');
+      renderList();
+
+      const matched = getFilteredFares();
+      if (matched.length === 1) {
+        showToast(`語音搜尋「${cleaned}」：找到唯一結果（${formatPricePlain(matched[0].price)}）`);
+      } else if (matched.length > 1) {
+        showToast(`語音搜尋「${cleaned}」：共找到 ${matched.length} 筆`);
+      } else {
+        showToast(`語音搜尋「${cleaned}」：查無完全相符地名`);
+      }
+    }
+
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        recognition = null;
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'zh-TW';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        lastTranscript = '';
+        setVoiceUIState(true, '正在聆聽中… 請說出目的地名稱（例如：高鐵、工研院）');
+      };
+
+      recognition.onresult = (event) => {
+        let interimTranscript = '';
+        let finalTranscript = '';
+
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript;
+          } else {
+            interimTranscript += transcript;
+          }
+        }
+
+        if (interimTranscript) {
+          lastTranscript = interimTranscript;
+          voiceStatusText.textContent = `正在辨識：「${interimTranscript}」`;
+        }
+
+        if (finalTranscript) {
+          lastTranscript = finalTranscript;
+          voiceStatusText.textContent = `辨識完成：「${finalTranscript}」`;
+          applyVoiceSearchResult(finalTranscript);
+          lastTranscript = '';
+        }
+      };
+
+      recognition.onerror = (event) => {
+        setVoiceUIState(false);
+        const errorMap = {
+          'not-allowed': '未取得麥克風權限，請在瀏覽器網址列允許使用麥克風',
+          'service-not-allowed': '目前瀏覽器環境不允許語音辨識服務',
+          'no-speech': '未偵測到語音輸入，請靠近麥克風再試一次',
+          'audio-capture': '找不到可用的麥克風裝置',
+          'network': '語音辨識需要網路連線，請檢查網路狀態',
+          'aborted': ''
+        };
+        const msg = errorMap[event.error] !== undefined
+          ? errorMap[event.error]
+          : `語音辨識發生錯誤（${event.error}）`;
+        if (msg) {
+          showToast(msg);
+        }
+      };
+
+      recognition.onend = () => {
+        // 若部分行動裝置瀏覽器未觸發 isFinal 就結束，仍以最後一段即時辨識文字執行搜尋
+        if (lastTranscript) {
+          applyVoiceSearchResult(lastTranscript);
+          lastTranscript = '';
+        }
+        setVoiceUIState(false);
+      };
+    }
+
+    function toggleVoiceSearch() {
+      if (!recognition) {
+        showToast('目前瀏覽器不支援語音輸入，建議使用 Chrome 或 Safari 開啟');
+        return;
+      }
+
+      if (isRecording) {
+        try {
+          recognition.stop();
+        } catch (e) {
+          setVoiceUIState(false);
+        }
+      } else {
+        try {
+          // 若目前有地區篩選，語音搜尋時自動切回全部地區，避免漏搜
+          if (currentRegion !== 'ALL') {
+            currentRegion = 'ALL';
+            regionFilter.value = 'ALL';
+          }
+          recognition.start();
+        } catch (e) {
+          setVoiceUIState(false);
+          showToast('無法啟動麥克風，請稍後再試');
+        }
+      }
+    }
+
+    function bindEvents() {
+      // 即時關鍵字搜尋
+      searchInput.addEventListener('input', (e) => {
+        currentSearch = e.target.value;
+        if (currentSearch.length > 0) {
+          btnClearSearch.classList.remove('hidden');
+        } else {
+          btnClearSearch.classList.add('hidden');
+        }
+        renderList();
+      });
+
+      // 語音搜尋按鈕與停止按鈕
+      btnVoiceSearch.addEventListener('click', toggleVoiceSearch);
+      btnStopVoice.addEventListener('click', () => {
+        if (recognition && isRecording) {
+          try {
+            recognition.stop();
+          } catch (e) {
+            setVoiceUIState(false);
+          }
+        }
+      });
+
+      // 清除搜尋框
+      btnClearSearch.addEventListener('click', () => {
+        currentSearch = '';
+        searchInput.value = '';
+        btnClearSearch.classList.add('hidden');
+        searchInput.focus();
+        renderList();
+      });
+
+      // 地區篩選
+      regionFilter.addEventListener('change', (e) => {
+        currentRegion = e.target.value;
+        renderList();
+      });
+
+      // 重設篩選條件按鈕
+      document.getElementById('btnResetFilters').addEventListener('click', resetAllFilters);
+
+      // 開啟新增 Modal
+      document.getElementById('btnOpenAddModal').addEventListener('click', () => openAddModal());
+
+      // 重設預設值按鈕
+      document.getElementById('btnResetDefault').addEventListener('click', confirmResetDefault);
+
+      // 大字體卡片內按鈕
+      document.getElementById('btnCopyDetail').addEventListener('click', () => {
+        if (currentDetailItem) copyFareText(currentDetailItem.id);
+      });
+      document.getElementById('btnEditFromDetail').addEventListener('click', () => {
+        if (currentDetailItem) openEditModal(currentDetailItem.id);
+      });
+
+      // 點擊背景遮罩關閉 Modal
+      formModal.addEventListener('click', (e) => {
+        if (e.target === formModal) closeFormModal();
+      });
+      detailModal.addEventListener('click', (e) => {
+        if (e.target === detailModal) closeDetailModal();
+      });
+      confirmModal.addEventListener('click', (e) => {
+        if (e.target === confirmModal) closeConfirmDialog();
+      });
+
+      // ESC 鍵關閉彈窗
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeFormModal();
+          closeDetailModal();
+          closeConfirmDialog();
+        }
+      });
+    }
+
+    // 啟動應用程式
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
