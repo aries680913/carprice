@@ -35,14 +35,6 @@
     .modal-animate {
       animation: fadeIn 0.18s ease-out forwards;
     }
-    @keyframes micPulse {
-      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
-      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-    }
-    .mic-recording {
-      animation: micPulse 1.4s infinite;
-    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -79,7 +71,7 @@
 
       <!-- 搜尋與篩選輸入列 -->
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-        <!-- 關鍵字搜尋框（含清除與語音麥克風按鈕） -->
+        <!-- 關鍵字搜尋框 -->
         <div class="relative sm:col-span-8">
           <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -87,21 +79,12 @@
           <input
             type="text"
             id="searchInput"
-            placeholder="輸入或點擊右側麥克風語音搜尋（如：高鐵、工研院...）"
-            class="w-full pl-10 pr-22 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-base sm:text-sm transition"
+            placeholder="輸入關鍵字搜尋（例如：高鐵、工研院、園區、中正機場、清泉...）"
+            class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-base sm:text-sm transition"
           />
-          <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
-            <button id="btnClearSearch" type="button" class="hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition cursor-pointer" title="清除搜尋" aria-label="清除搜尋文字">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
-            </button>
-            <button id="btnVoiceSearch" type="button" class="p-2 rounded-lg bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-700 transition cursor-pointer flex items-center justify-center" title="語音查詢地名" aria-label="語音查詢地名">
-              <svg id="micIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-                <line x1="12" x2="12" y1="19" y2="22"/>
-              </svg>
-            </button>
-          </div>
+          <button id="btnClearSearch" type="button" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer" title="清除搜尋">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+          </button>
         </div>
 
         <!-- 地區分類篩選 -->
@@ -110,20 +93,6 @@
             <option value="ALL">全部地區 (顯示全部)</option>
           </select>
         </div>
-      </div>
-
-      <!-- 即時語音聆聽狀態提示條 -->
-      <div id="voiceStatusBanner" class="hidden mt-2.5 px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between gap-2 text-sm">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span class="relative flex h-3 w-3 shrink-0">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-          </span>
-          <span id="voiceStatusText" class="font-semibold text-red-700 truncate">正在聆聽中… 請說出目的地名稱</span>
-        </div>
-        <button id="btnStopVoice" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-100 text-xs font-bold transition cursor-pointer">
-          停止
-        </button>
       </div>
     </div>
   </header>
@@ -603,17 +572,10 @@
     let currentRegion = 'ALL';
     let currentDetailItem = null;
     let confirmCallback = null;
-    let recognition = null;
-    let isRecording = false;
-    let lastTranscript = '';
 
     // DOM 元素參考
     const searchInput = document.getElementById('searchInput');
     const btnClearSearch = document.getElementById('btnClearSearch');
-    const btnVoiceSearch = document.getElementById('btnVoiceSearch');
-    const voiceStatusBanner = document.getElementById('voiceStatusBanner');
-    const voiceStatusText = document.getElementById('voiceStatusText');
-    const btnStopVoice = document.getElementById('btnStopVoice');
     const regionFilter = document.getElementById('regionFilter');
     const desktopTableBody = document.getElementById('desktopTableBody');
     const mobileCardList = document.getElementById('mobileCardList');
@@ -625,7 +587,6 @@
     function init() {
       loadFromStorage();
       populateRegionDropdowns();
-      initSpeechRecognition();
       renderList();
       bindEvents();
     }
@@ -1101,155 +1062,6 @@
       }, 2400);
     }
 
-    // =========================================================================
-    // 6. 語音查詢功能（Web Speech API）
-    // =========================================================================
-    // 清理口語贅字與標點符號，讓駕駛或乘客說「去高鐵站多少錢」也能精準搜尋
-    function cleanVoiceKeyword(rawText) {
-      if (!rawText) return '';
-      let text = rawText.trim();
-      // 去除常見句尾與句中標點符號
-      text = text.replace(/[。，、？！；：「」『』（）()\s]+/g, '');
-      // 去除常見開頭口語動詞與禮貌用語
-      text = text.replace(/^(請問|我想|我要|幫我|麻煩|帶我|載我|開往|前往|出發|從竹東)?(去|到|往)?/g, '');
-      // 去除常見結尾詢問車資用語
-      text = text.replace(/(要多少錢|多少錢|多少|幾多錢|幾元|車資|車費|價錢|價格|怎麼算|站|那邊|附近|這裡|那裡)$/g, '');
-      // 若去除「站」後變成空字串則保留原關鍵字
-      return text || rawText.replace(/[。，、？！\s]+/g, '').trim();
-    }
-
-    function setVoiceUIState(recording, statusMsg = '') {
-      isRecording = recording;
-      if (recording) {
-        btnVoiceSearch.classList.remove('bg-amber-100', 'hover:bg-amber-200', 'text-amber-700');
-        btnVoiceSearch.classList.add('bg-red-500', 'hover:bg-red-600', 'text-white', 'mic-recording');
-        voiceStatusText.textContent = statusMsg || '正在聆聽中… 請說出目的地名稱';
-        voiceStatusBanner.classList.remove('hidden');
-      } else {
-        btnVoiceSearch.classList.add('bg-amber-100', 'hover:bg-amber-200', 'text-amber-700');
-        btnVoiceSearch.classList.remove('bg-red-500', 'hover:bg-red-600', 'text-white', 'mic-recording');
-        voiceStatusBanner.classList.add('hidden');
-      }
-    }
-
-    function applyVoiceSearchResult(rawTranscript) {
-      const cleaned = cleanVoiceKeyword(rawTranscript);
-      if (!cleaned) return;
-
-      currentSearch = cleaned;
-      searchInput.value = cleaned;
-      btnClearSearch.classList.remove('hidden');
-      renderList();
-
-      const matched = getFilteredFares();
-      if (matched.length === 1) {
-        showToast(`語音搜尋「${cleaned}」：找到唯一結果（${formatPricePlain(matched[0].price)}）`);
-      } else if (matched.length > 1) {
-        showToast(`語音搜尋「${cleaned}」：共找到 ${matched.length} 筆`);
-      } else {
-        showToast(`語音搜尋「${cleaned}」：查無完全相符地名`);
-      }
-    }
-
-    function initSpeechRecognition() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        recognition = null;
-        return;
-      }
-
-      recognition = new SpeechRecognition();
-      recognition.lang = 'zh-TW';
-      recognition.continuous = false;
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
-
-      recognition.onstart = () => {
-        lastTranscript = '';
-        setVoiceUIState(true, '正在聆聽中… 請說出目的地名稱（例如：高鐵、工研院）');
-      };
-
-      recognition.onresult = (event) => {
-        let interimTranscript = '';
-        let finalTranscript = '';
-
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTranscript += transcript;
-          } else {
-            interimTranscript += transcript;
-          }
-        }
-
-        if (interimTranscript) {
-          lastTranscript = interimTranscript;
-          voiceStatusText.textContent = `正在辨識：「${interimTranscript}」`;
-        }
-
-        if (finalTranscript) {
-          lastTranscript = finalTranscript;
-          voiceStatusText.textContent = `辨識完成：「${finalTranscript}」`;
-          applyVoiceSearchResult(finalTranscript);
-          lastTranscript = '';
-        }
-      };
-
-      recognition.onerror = (event) => {
-        setVoiceUIState(false);
-        const errorMap = {
-          'not-allowed': '未取得麥克風權限，請在瀏覽器網址列允許使用麥克風',
-          'service-not-allowed': '目前瀏覽器環境不允許語音辨識服務',
-          'no-speech': '未偵測到語音輸入，請靠近麥克風再試一次',
-          'audio-capture': '找不到可用的麥克風裝置',
-          'network': '語音辨識需要網路連線，請檢查網路狀態',
-          'aborted': ''
-        };
-        const msg = errorMap[event.error] !== undefined
-          ? errorMap[event.error]
-          : `語音辨識發生錯誤（${event.error}）`;
-        if (msg) {
-          showToast(msg);
-        }
-      };
-
-      recognition.onend = () => {
-        // 若部分行動裝置瀏覽器未觸發 isFinal 就結束，仍以最後一段即時辨識文字執行搜尋
-        if (lastTranscript) {
-          applyVoiceSearchResult(lastTranscript);
-          lastTranscript = '';
-        }
-        setVoiceUIState(false);
-      };
-    }
-
-    function toggleVoiceSearch() {
-      if (!recognition) {
-        showToast('目前瀏覽器不支援語音輸入，建議使用 Chrome 或 Safari 開啟');
-        return;
-      }
-
-      if (isRecording) {
-        try {
-          recognition.stop();
-        } catch (e) {
-          setVoiceUIState(false);
-        }
-      } else {
-        try {
-          // 若目前有地區篩選，語音搜尋時自動切回全部地區，避免漏搜
-          if (currentRegion !== 'ALL') {
-            currentRegion = 'ALL';
-            regionFilter.value = 'ALL';
-          }
-          recognition.start();
-        } catch (e) {
-          setVoiceUIState(false);
-          showToast('無法啟動麥克風，請稍後再試');
-        }
-      }
-    }
-
     function bindEvents() {
       // 即時關鍵字搜尋
       searchInput.addEventListener('input', (e) => {
@@ -1260,18 +1072,6 @@
           btnClearSearch.classList.add('hidden');
         }
         renderList();
-      });
-
-      // 語音搜尋按鈕與停止按鈕
-      btnVoiceSearch.addEventListener('click', toggleVoiceSearch);
-      btnStopVoice.addEventListener('click', () => {
-        if (recognition && isRecording) {
-          try {
-            recognition.stop();
-          } catch (e) {
-            setVoiceUIState(false);
-          }
-        }
       });
 
       // 清除搜尋框
