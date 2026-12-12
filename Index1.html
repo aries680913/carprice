@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>每日行車紀錄</title>
+<script>window.__EMBEDDED__=null;</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#edf0f3; --card:#ffffff; --card2:#f6f8fa; --ink:#16212d; --muted:#63707e;
+    --line:#d9e0e7; --asphalt:#14212f; --asphalt-ink:#f4f7fa; --amber:#f6a609; --amber-ink:#231600;
+    --teal:#0d7a6a; --red:#c93b32; --chip:#eef3f7; --input:#fbfcfd; --shadow:0 8px 24px rgba(20,33,47,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d141c; --card:#18232f; --card2:#1e2b39; --ink:#edf3f8; --muted:#9fb0c0;
+      --line:#2b3b4b; --asphalt:#0a1119; --asphalt-ink:#f4f7fa; --amber:#ffb51e; --amber-ink:#231600;
+      --teal:#35c2a8; --red:#ff7a6e; --chip:#223140; --input:#121d28; --shadow:0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;
+    -webkit-text-size-adjust:100%;
+    padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .checker{height:10px;background:repeating-conic-gradient(var(--asphalt) 0% 25%, #f4f7fa 0% 50%) 0 0/20px 20px}
+  @media (prefers-color-scheme: dark){.checker{background:repeating-conic-gradient(#000 0% 25%, #dfe8f0 0% 50%) 0 0/20px 20px}}
+  header.top{background:var(--asphalt);color:var(--asphalt-ink);padding:18px 16px 20px}
+  .wrap{max-width:860px;margin:0 auto;padding:0 14px}
+  header .wrap{padding:0 2px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  h1{font-size:26px;line-height:1.15;margin:0;font-weight:900;letter-spacing:.02em}
+  h1 .amber{color:var(--amber)}
+  .subtitle{margin:6px 0 0;color:#b9c7d4;font-size:13.5px}
+  .saved{font-size:12.5px;color:#b9c7d4;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+    padding:7px 10px;border-radius:999px;white-space:nowrap}
+  .saved b{color:#7ee2c8;font-weight:700}
+  main.wrap{padding-top:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+  .input-card{scroll-margin-top:12px}
+  .input-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .input-head h2{margin:0;font-size:20px}
+  .records-head{margin:2px 2px 12px}
+  #newStops{display:flex;flex-direction:column;gap:8px}
+  .save-trip{margin-top:14px}
+  .date-nav{display:flex;gap:8px;align-items:stretch}
+  .nav-btn{flex:0 0 44px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card2);
+    font-size:22px;font-weight:700;line-height:1}
+  .date-field{flex:1;min-width:0}
+  .date-field input{width:100%;min-height:52px;border:1px solid var(--line);border-radius:14px;background:var(--input);
+    padding:8px 4px;font-size:16.5px;font-weight:800;text-align:center}
+  .today-btn{flex:0 0 auto;min-height:52px;padding:0 15px;border-radius:14px;border:0;background:var(--amber);
+    color:var(--amber-ink);font-weight:900;font-size:16px}
+  .day-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 2px 4px}
+  .day-title{font-size:20px;font-weight:900}
+  .badge{font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--muted)}
+  .badge.work{background:rgba(13,122,106,.14);color:var(--teal)}
+  .badge.off{background:rgba(246,166,9,.18);color:#9a6700}
+  @media (prefers-color-scheme: dark){.badge.off{color:var(--amber)}}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+  .stat{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+  .stat .label{font-size:12.5px;color:var(--muted);font-weight:700;margin-bottom:4px}
+  .stat .value{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stat .value small{font-size:12px;color:var(--muted);font-weight:700}
+  .stat.net .value{color:var(--teal)}
+  .stat input{width:100%;min-height:34px;border:0;background:transparent;padding:0;font-size:21px;font-weight:900;
+    font-variant-numeric:tabular-nums;outline:none}
+  .stat input:focus{border-bottom:2px solid var(--amber)}
+  .hint{font-size:12.5px;color:var(--muted);margin:10px 2px 0;line-height:1.55}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{min-height:38px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--chip);
+    font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  .chip.active{background:var(--asphalt);color:var(--asphalt-ink);border-color:var(--asphalt)}
+  .chip .amt{color:var(--teal);font-weight:900}
+  .chip.active .amt{color:var(--amber)}
+  h2{font-size:18px;font-weight:900;margin:0 0 4px}
+  .section-note{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.55}
+  .trip{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:var(--card)}
+  .trip-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .trip-no{font-weight:900;font-size:15px}
+  .trip-no .route-sum{color:var(--muted);font-weight:500;font-size:13px;margin-left:8px}
+  .del-btn{min-height:38px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;
+    color:var(--red);font-weight:700;font-size:13.5px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .field.full{grid-column:1/-1}
+  .field label{font-size:12.5px;font-weight:800;color:var(--muted)}
+  .field input{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--input);
+    padding:9px 12px;font-size:16px;width:100%}
+  .field input:focus{outline:2px solid var(--amber);outline-offset:1px;border-color:transparent}
+  .field input.amount{font-weight:900;font-size:18px;font-variant-numeric:tabular-nums;text-align:right}
+  .stop-row{display:flex;gap:8px;align-items:center}
+  .stop-row input{flex:1;min-width:0}
+  .stop-del{flex:0 0 44px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card2);
+    color:var(--red);font-size:18px;font-weight:700}
+  .add-stop{align-self:flex-start;min-height:40px;padding:7px 14px;border-radius:999px;border:1px dashed var(--muted);
+    background:transparent;color:var(--muted);font-weight:700;font-size:13.5px}
+  .note-chips{display:flex;gap:8px;flex-wrap:wrap}
+  .note-chip{min-height:38px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);
+    font-weight:700;font-size:13.5px}
+  .note-chip.on{background:var(--amber);border-color:var(--amber);color:var(--amber-ink)}
+  .trip-foot{display:flex;gap:10px;align-items:flex-end;margin-top:12px;flex-wrap:wrap}
+  .trip-foot .field{flex:0 1 190px}
+  .trip-foot input{min-height:44px;font-size:14.5px}
+  .empty{text-align:center;padding:34px 16px;border:1.5px dashed var(--line);border-radius:16px;color:var(--muted)}
+  .empty .big{font-size:34px;font-weight:900;color:var(--ink);letter-spacing:.35em;text-indent:.35em;margin-bottom:8px}
+  .empty p{margin:0;font-size:14px;line-height:1.6}
+  .add-trip{width:100%;min-height:56px;border-radius:16px;border:0;background:var(--amber);color:var(--amber-ink);
+    font-size:17px;font-weight:900;box-shadow:var(--shadow)}
+  .overview-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;
+    border-bottom:1px solid var(--line);padding:12px 4px;min-height:56px}
+  .overview-row:last-child{border-bottom:0}
+  .ov-date{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ov-date small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+  .ov-mid{flex:1;color:var(--muted);font-size:13px;min-width:0}
+  .ov-amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ov-amt b{font-size:17px}
+  .ov-amt small{display:block;color:var(--muted);font-size:12px}
+  .grand{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
+  .range-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card2);font-weight:800;
+    font-size:15px;padding:10px 12px}
+  .btn.primary{background:var(--asphalt);color:var(--asphalt-ink);border-color:var(--asphalt)}
+  .btn.amber{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+  .btn small{display:block;font-weight:500;font-size:12px;opacity:.75;margin-top:2px}
+  details.preview{margin-top:12px}
+  details.preview summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+  textarea.preview-box{width:100%;min-height:220px;border:1px solid var(--line);border-radius:12px;background:var(--input);
+    padding:12px;font-size:14px;line-height:1.65;resize:vertical}
+  .danger-zone{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap}
+  .link-btn{min-height:44px;padding:8px 6px;background:none;border:0;color:var(--muted);font-weight:700;font-size:13.5px;
+    text-decoration:underline;text-underline-offset:3px}
+  .sticky-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--asphalt);color:var(--asphalt-ink);
+    padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  .sticky-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:14px}
+  .sticky-total{flex:1;min-width:0}
+  .sticky-total .label{font-size:12px;color:#b9c7d4;font-weight:700}
+  .sticky-total .value{font-size:23px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+  .sticky-total .value small{font-size:12.5px;color:#b9c7d4;font-weight:500}
+  .sticky-add{flex:0 0 auto;min-height:54px;padding:0 22px;border-radius:14px;border:0;background:var(--amber);
+    color:var(--amber-ink);font-size:16.5px;font-weight:900}
+  .modal-back{position:fixed;inset:0;background:rgba(8,14,20,.55);z-index:50;display:none;align-items:center;
+    justify-content:center;padding:20px}
+  .modal-back.open{display:flex}
+  .modal{background:var(--card);border-radius:18px;padding:22px;max-width:420px;width:100%;box-shadow:var(--shadow)}
+  .modal h3{margin:0 0 10px;font-size:18px;font-weight:900}
+  .modal p{margin:0 0 18px;color:var(--muted);line-height:1.65;font-size:14.5px;white-space:pre-line}
+  .modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(104px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:var(--asphalt);color:var(--asphalt-ink);padding:12px 18px;border-radius:999px;font-weight:700;font-size:14px;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;max-width:92vw;text-align:center;
+    box-shadow:var(--shadow)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (max-width:560px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .grand{grid-template-columns:repeat(3,1fr)}
+    .stat .value,.stat input{font-size:19px}
+    .grid{grid-template-columns:1fr 1fr}
+    .btn-row{grid-template-columns:1fr}
+    .range-grid{grid-template-columns:1fr 1fr}
+    h1{font-size:23px}
+  }
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="checker" aria-hidden="true"></div>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>每日<span class="amber">行車</span>紀錄</h1>
+      <p class="subtitle">每一趟的出發、轉停、目的地與金額，逐日記下來</p>
+    </div>
+    <div class="saved" id="savedIndicator"><b>●</b> 資料存在此瀏覽器</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 新增輸入（最上方） -->
+  <section class="card input-card" id="inputCard" aria-label="新增行車紀錄">
+    <div class="input-head">
+      <h2>新增一趟</h2>
+      <span class="badge" id="dayBadge"></span>
+    </div>
+    <div class="date-nav">
+      <button type="button" class="nav-btn" id="prevDay" aria-label="前一天">‹</button>
+      <div class="date-field">
+        <input type="date" id="dateInput" aria-label="選擇日期">
+      </div>
+      <button type="button" class="nav-btn" id="nextDay" aria-label="後一天">›</button>
+      <button type="button" class="today-btn" id="todayBtn">今天</button>
+    </div>
+    <div class="day-line">
+      <span class="day-title" id="dayTitle"></span>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div class="field"><label for="newTime">時間（點空格帶入現在）</label>
+        <input type="time" id="newTime" aria-label="時間"></div>
+      <div class="field"><label for="newAmount">金額</label>
+        <input type="number" class="amount" id="newAmount" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="金額"></div>
+      <div class="field full"><label for="newFrom">出發點</label>
+        <input type="text" id="newFrom" placeholder="例如：高砂" aria-label="出發點"></div>
+      <div class="field full"><label>中途轉停（可留空，可多個）</label>
+        <div id="newStops"></div>
+        <button type="button" class="add-stop" id="addNewStop">＋ 加一個轉停點</button></div>
+      <div class="field full"><label for="newTo">目的點</label>
+        <input type="text" id="newTo" placeholder="例如：有情地" aria-label="目的點"></div>
+      <div class="field full"><label for="newNote">備註（點選或自行輸入）</label>
+        <div class="note-chips" id="newNoteChips">
+          <button type="button" class="note-chip" data-note="招待">招待</button>
+          <button type="button" class="note-chip" data-note="S轉點">S轉點</button>
+          <button type="button" class="note-chip" data-note="客小費">客小費</button>
+        </div>
+        <input type="text" id="newNote" list="noteOptions" placeholder="招待／S轉點／客小費／月結…" aria-label="備註"></div>
+    </div>
+    <button type="button" class="add-trip save-trip" id="saveTripBtn">儲存這一趟</button>
+    <div class="stats">
+      <div class="stat"><div class="label">當日合計</div><div class="value" id="statTotal">0</div></div>
+      <div class="stat"><div class="label">加油費（當日可改）</div>
+        <input type="number" id="fuelInput" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="當日加油費">
+      </div>
+      <div class="stat net"><div class="label">淨額（合計−加油）</div><div class="value" id="statNet">0</div></div>
+      <div class="stat"><div class="label">趟數</div><div class="value" id="statCount">0 <small>趟</small></div></div>
+    </div>
+    <p class="hint">在上方填好按「儲存這一趟」，紀錄會出現在下方。點時間空格會自動帶入當下時間；下方每一欄都能直接修改，改完自動儲存。沒有紀錄的日期，匯出時會顯示「休假」。</p>
+    <div class="chips" id="recentChips" aria-label="已有紀錄的日期"></div>
+  </section>
+
+  <!-- 當日紀錄 -->
+  <section aria-label="當日紀錄">
+    <div class="records-head">
+      <h2>當日紀錄</h2>
+      <p class="section-note" style="margin:0">已儲存的趟次在這裡，每一欄都能直接修改。</p>
+    </div>
+    <div id="tripList"></div>
+  </section>
+
+  <!-- 總覽 -->
+  <section class="card" style="margin-top:16px" aria-label="全部總覽">
+    <h2>全部總覽</h2>
+    <p class="section-note">點任一天即可跳到那天的紀錄修改。</p>
+    <div class="grand">
+      <div class="stat"><div class="label">收入合計</div><div class="value" id="grandTotal">0</div></div>
+      <div class="stat"><div class="label">加油費合計</div><div class="value" id="grandFuel">0</div></div>
+      <div class="stat net"><div class="label">淨額</div><div class="value" id="grandNet">0</div></div>
+    </div>
+    <div id="overviewList"></div>
+  </section>
+
+  <!-- 匯出與備份 -->
+  <section class="card" aria-label="匯出與備份">
+    <h2>匯出與備份</h2>
+    <p class="section-note">選擇匯出範圍，範圍內沒有紀錄的日期會自動列為「休假」。資料只存在這支手機的瀏覽器裡，建議定期匯出備份，換手機或清瀏覽器資料前先備份。</p>
+    <div class="range-grid">
+      <div class="field"><label for="exportStart">匯出起始日</label><input type="date" id="exportStart"></div>
+      <div class="field"><label for="exportEnd">匯出結束日</label><input type="date" id="exportEnd"></div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn amber" id="copyTextBtn">複製文字版<small>依日期分組，可直接貼到 LINE</small></button>
+      <button type="button" class="btn primary" id="csvBtn">下載 CSV<small>Excel 可直接開啟</small></button>
+      <button type="button" class="btn" id="downloadAppBtn">下載 App（HTML 檔）<small>含目前資料，存到手機用瀏覽器開啟</small></button>
+      <button type="button" class="btn" id="backupBtn">匯出備份（JSON）<small>完整備份所有紀錄</small></button>
+      <button type="button" class="btn" id="importBtn">匯入備份（JSON）<small>從備份檔還原資料</small></button>
+    </div>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <details class="preview" id="previewWrap">
+      <summary>預覽文字版匯出</summary>
+      <textarea class="preview-box" id="previewBox" readonly aria-label="文字版匯出預覽"></textarea>
+    </details>
+    <div class="danger-zone">
+      <button type="button" class="link-btn" id="restoreSeedBtn">還原成最初預填資料</button>
+    </div>
+  </section>
+</main>
+
+<div class="sticky-bar">
+  <div class="sticky-inner">
+    <div class="sticky-total">
+      <div class="label" id="stickyLabel">當日合計</div>
+      <div class="value" id="stickyTotal">0</div>
+    </div>
+    <button type="button" class="sticky-add" id="stickyAddBtn">＋ 新增一趟</button>
+  </div>
+</div>
+
+<div class="modal-back" id="modalBack" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <p id="modalText"></p>
+    <div class="modal-btns">
+      <button type="button" class="btn" id="modalCancel">取消</button>
+      <button type="button" class="btn amber" id="modalOk">確定</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<datalist id="noteOptions">
+  <option value="招待"></option>
+  <option value="S轉點"></option>
+  <option value="客小費"></option>
+  <option value="月結"></option>
+</datalist>
+
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "mei-ri-xing-che-ji-lu-v1";
+  var NOTE_PRESETS = ["招待","S轉點","客小費"];
+  var WEEKDAYS = ["日","一","二","三","四","五","六"];
+
+  /* ---------- 預填資料（2026 年 12 月） ---------- */
+  function seedData(){
+    function day(fuel, rows){
+      return { fuel: fuel, trips: rows.map(function(r){
+        return { id: uid(), time:"", from:r[0], stops:r[1].slice(), to:r[2], amount:r[3], note:r[4]||"" };
+      })};
+    }
+    return {
+      version: 1,
+      savedAt: 0,
+      days: {
+        "2026-12-01": day(0, [
+          ["688檳榔",[],"有情地",100],
+          ["高砂",[],"取消",100],
+          ["博愛街46",[],"知群教育",350,"月結"],
+          ["現代名門",["竹東幼兒園","順達車行","一字測"],"現代名門",400],
+          ["到底快炒1+1",[],"139",150],
+          ["高砂",["國王宮"],"三重一路",250],
+          ["有情地1+1",[],"峨眉富興國小",450]
+        ]),
+        "2026-12-02": day(1000, [
+          ["歐堡",[],"高砂",100],
+          ["安慎",[],"竹東瓦斯行",100,"月結"],
+          ["大明路359號",[],"光明1路",400],
+          ["金東方",[],"539",100],
+          ["祥光企業社",[],"幸福路",100],
+          ["老爺山莊",[],"北興帝王食補",200],
+          ["橫山田寮",["八莊"],"新竹火車站",650]
+        ]),
+        "2026-12-03": day(0, [
+          ["憶香緣",[],"峨眉貨櫃小吃",400],
+          ["葉治威7-11",[],"竹北高鐵",350]
+        ]),
+        "2026-12-06": day(1000, [
+          ["中豐路二段蝦皮",[],"北埔第一棧",200],
+          ["研究路96號",[],"十三妹螺螄粉",100],
+          ["沛納海",[],"黑白切小吃",100],
+          ["新竹中央路189號",["樹杞林"],"世界大同",450],
+          ["憶香緣",[],"信政加油站",150],
+          ["黑白切",["明明快炒"],"沛那海",150],
+          ["539",["橫山國中"],"美之城",300]
+        ]),
+        "2026-12-07": day(0, [
+          ["自強國中",[],"簡單生活",100],
+          ["旭3",[],"湖北燒烤",200],
+          ["巧薇快炒",[],"古庄小館",100],
+          ["雞將香雞排",[],"雞將香雞排",150],
+          ["古庄小館",[],"有情地",100]
+        ]),
+        "2026-12-08": day(0, [
+          ["東泰7-11",[],"民權路66號",450],
+          ["世界大同",[],"東峰290",150],
+          ["東3",[],"魚家莊",150],
+          ["五股宮停車場",[],"魚家莊",300],
+          ["忠孝街71巷37號",[],"樹杞林",150],
+          ["樹杞林國宅",[],"中華路台玻",500],
+          ["魚家莊",[],"憶香緣",150],
+          ["代購雪山",[],"長安路12號",150],
+          ["新竹北美館",[],"幸福路78號",400]
+        ]),
+        "2026-12-11": day(1000, [
+          ["北埔新立春",[],"有情地",200],
+          ["大林路180巷25弄",["東2","長春帝國"],"南寮藍鯨魚寮",500,"招待"],
+          ["539",[],"至善路180號",150],
+          ["憶香緣1+1",[],"清大夜市",500,"客小費"],
+          ["二重必勝客",[],"馬偕醫院",400],
+          ["有情地",["開出後繞回星光"],"高砂",200],
+          ["有情地",[],"高砂",150],
+          ["高砂",["東3"],"大肚7-11",300],
+          ["A公",[],"員山路399號",250]
+        ])
+      }
+    };
+  }
+
+  /* ---------- 工具 ---------- */
+  function uid(){ return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function pad(n){ return (n<10?"0":"") + n; }
+  function todayStr(){
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  function nowTime(){
+    var d = new Date();
+    return pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function parseDate(s){
+    var p = String(s).split("-");
+    return new Date(+p[0], +p[1]-1, +p[2]);
+  }
+  function fmtDate(d){
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  function shiftDate(s, days){
+    var d = parseDate(s); d.setDate(d.getDate()+days); return fmtDate(d);
+  }
+  function weekdayOf(s){ return WEEKDAYS[parseDate(s).getDay()]; }
+  function shortDate(s){
+    var p = s.split("-"); return (+p[1]) + "/" + (+p[2]);
+  }
+  function money(n){ return Number(n||0).toLocaleString("zh-TW"); }
+  function esc(s){
+    return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function num(v){ var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+  /* ---------- 狀態 ---------- */
+  var state = loadState();
+  var selectedDate = todayStr();
+
+  function loadState(){
+    var stored = null;
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) stored = JSON.parse(raw);
+    }catch(e){}
+    var embedded = window.__EMBEDDED__ || null;
+    if(embedded && embedded.days && (!stored || !stored.days || (embedded.savedAt||0) > (stored.savedAt||0))){
+      return normalize(embedded);
+    }
+    if(stored && stored.days) return normalize(stored);
+    return seedData();
+  }
+  function normalize(data){
+    var out = { version:1, savedAt:data.savedAt||0, days:{} };
+    Object.keys(data.days||{}).forEach(function(date){
+      var d = data.days[date] || {};
+      out.days[date] = {
+        fuel: num(d.fuel),
+        trips: (Array.isArray(d.trips)?d.trips:[]).map(function(t){
+          return {
+            id: t.id || uid(), time: t.time||"", from: t.from||"",
+            stops: Array.isArray(t.stops)?t.stops.slice():[],
+            to: t.to||"", amount: num(t.amount), note: t.note||""
+          };
+        })
+      };
+    });
+    return out;
+  }
+  function save(){
+    state.savedAt = Date.now();
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+    var el = document.getElementById("savedIndicator");
+    var d = new Date();
+    el.innerHTML = "<b>●</b> 已儲存 " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  }
+  function getDay(date, create){
+    if(!state.days[date] && create) state.days[date] = { fuel:0, trips:[] };
+    return state.days[date] || { fuel:0, trips:[] };
+  }
+  function dayTotal(date){
+    return getDay(date).trips.reduce(function(s,t){ return s + num(t.amount); }, 0);
+  }
+  function recordedDates(){
+    return Object.keys(state.days).filter(function(d){
+      var day = state.days[d];
+      return day.trips.length > 0 || num(day.fuel) > 0;
+    }).sort();
+  }
+
+  /* ---------- DOM ---------- */
+  var $ = function(id){ return document.getElementById(id); };
+  var dateInput=$("dateInput"), tripList=$("tripList"), fuelInput=$("fuelInput");
+
+  function renderAll(){
+    dateInput.value = selectedDate;
+    renderDayHeader();
+    renderTrips();
+    renderChips();
+    renderOverview();
+    updatePreview();
+  }
+  function renderDayHeader(){
+    var day = getDay(selectedDate);
+    var total = dayTotal(selectedDate);
+    var fuel = num(day.fuel);
+    $("dayTitle").textContent = shortDate(selectedDate) + "（星期" + weekdayOf(selectedDate) + "）";
+    var badge = $("dayBadge");
+    if(day.trips.length){ badge.textContent = "出車 " + day.trips.length + " 趟"; badge.className = "badge work"; }
+    else { badge.textContent = "休假（尚無紀錄）"; badge.className = "badge off"; }
+    $("statTotal").textContent = money(total);
+    if(document.activeElement !== fuelInput) fuelInput.value = fuel ? fuel : "";
+    $("statNet").textContent = money(total - fuel);
+    $("statCount").innerHTML = day.trips.length + " <small>趟</small>";
+    $("stickyLabel").textContent = shortDate(selectedDate) + " 合計" + (fuel ? "（扣加油淨額 " + money(total-fuel) + "）" : "");
+    $("stickyTotal").textContent = money(total);
+  }
+  function renderChips(){
+    var dates = recordedDates().slice().reverse();
+    var box = $("recentChips");
+    if(!dates.length){ box.innerHTML = ""; return; }
+    box.innerHTML = dates.map(function(d){
+      var day = state.days[d];
+      var label = day.trips.length ? '<span class="amt">' + money(dayTotal(d)) + "</span>" : "加油 " + money(day.fuel);
+      return '<button type="button" class="chip' + (d===selectedDate?" active":"") + '" data-date="' + d + '">' +
+        shortDate(d) + "（" + weekdayOf(d) + "） " + label + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll(".chip"), function(btn){
+      btn.addEventListener("click", function(){ gotoDate(btn.getAttribute("data-date")); });
+    });
+  }
+  function routeSummary(t){
+    var parts = [t.from].concat(t.stops).concat([t.to]).filter(function(x){ return x && x.trim(); });
+    return parts.join(" ➡️ ");
+  }
+  function renderTrips(){
+    var day = getDay(selectedDate);
+    if(!day.trips.length){
+      tripList.innerHTML =
+        '<div class="card empty"><div class="big">休假</div>' +
+        "<p>" + shortDate(selectedDate) + " 還沒有行車紀錄。<br>有出車的話，在上方「新增一趟」填好後按儲存。</p></div>";
+      return;
+    }
+    tripList.innerHTML = day.trips.map(function(t, i){
+      var stopsHtml = t.stops.map(function(s, si){
+        return '<div class="stop-row">' +
+          '<input type="text" data-field="stop" data-stop="' + si + '" value="' + esc(s) + '" placeholder="中途轉停地點" aria-label="中途轉停 ' + (si+1) + '">' +
+          '<button type="button" class="stop-del" data-action="del-stop" data-stop="' + si + '" aria-label="刪除這個轉停點">×</button>' +
+        "</div>";
+      }).join("");
+      var noteChips = NOTE_PRESETS.map(function(n){
+        return '<button type="button" class="note-chip' + (t.note===n?" on":"") + '" data-action="note-chip" data-note="' + n + '">' + n + "</button>";
+      }).join("");
+      return '<article class="trip" data-id="' + t.id + '">' +
+        '<div class="trip-head"><div class="trip-no">第 ' + (i+1) + ' 趟' +
+          (routeSummary(t) ? '<span class="route-sum">' + esc(routeSummary(t)) + "</span>" : "") + "</div>" +
+          '<button type="button" class="del-btn" data-action="del-trip">刪除</button></div>' +
+        '<div class="grid">' +
+          '<div class="field"><label>時間（點空格帶入現在）</label>' +
+            '<input type="time" data-field="time" value="' + esc(t.time) + '" aria-label="時間"></div>' +
+          '<div class="field"><label>金額</label>' +
+            '<input type="number" class="amount" data-field="amount" inputmode="numeric" min="0" step="1" value="' + (t.amount||"") + '" placeholder="0" aria-label="金額"></div>' +
+          '<div class="field full"><label>出發點</label>' +
+            '<input type="text" data-field="from" value="' + esc(t.from) + '" placeholder="例如：高砂" aria-label="出發點"></div>' +
+          '<div class="field full"><label>中途轉停（可多個）</label>' + stopsHtml +
+            '<button type="button" class="add-stop" data-action="add-stop">＋ 加一個轉停點</button></div>' +
+          '<div class="field full"><label>目的點</label>' +
+            '<input type="text" data-field="to" value="' + esc(t.to) + '" placeholder="例如：有情地" aria-label="目的點"></div>' +
+          '<div class="field full"><label>備註（點選或自行輸入）</label>' +
+            '<div class="note-chips">' + noteChips + "</div>" +
+            '<input type="text" data-field="note" list="noteOptions" value="' + esc(t.note) + '" placeholder="招待／S轉點／客小費／月結…" aria-label="備註"></div>' +
+        "</div>" +
+        '<div class="trip-foot"><div class="field"><label>這趟的日期（改了會搬到那天）</label>' +
+          '<input type="date" data-field="move-date" value="' + selectedDate + '" aria-label="這趟的日期"></div></div>' +
+      "</article>";
+    }).join("");
+    bindTripEvents();
+  }
+  function findTrip(id){
+    var day = getDay(selectedDate);
+    for(var i=0;i<day.trips.length;i++) if(day.trips[i].id===id) return day.trips[i];
+    return null;
+  }
+  function bindTripEvents(){
+    Array.prototype.forEach.call(tripList.querySelectorAll(".trip"), function(card){
+      var id = card.getAttribute("data-id");
+      Array.prototype.forEach.call(card.querySelectorAll("input[data-field]"), function(input){
+        var field = input.getAttribute("data-field");
+        if(field === "time"){
+          var fillNow = function(){
+            if(!input.value){
+              input.value = nowTime();
+              var t = findTrip(id); if(t){ t.time = input.value; save(); }
+            }
+          };
+          input.addEventListener("click", fillNow);
+          input.addEventListener("focus", fillNow);
+        }
+        if(field === "move-date"){
+          input.addEventListener("change", function(){
+            if(!input.value || input.value === selectedDate) return;
+            moveTrip(id, input.value);
+          });
+          return;
+        }
+        input.addEventListener("input", function(){
+          var t = findTrip(id); if(!t) return;
+          if(field === "stop") t.stops[+input.getAttribute("data-stop")] = input.value;
+          else if(field === "amount") t.amount = num(input.value);
+          else t[field] = input.value;
+          save();
+          renderDayHeader(); renderChips(); renderOverview(); updatePreview();
+          if(field === "note"){
+            Array.prototype.forEach.call(card.querySelectorAll(".note-chip"), function(chip){
+              chip.classList.toggle("on", chip.getAttribute("data-note") === input.value);
+            });
+          }
+        });
+      });
+      Array.prototype.forEach.call(card.querySelectorAll("button[data-action]"), function(btn){
+        btn.addEventListener("click", function(){
+          var action = btn.getAttribute("data-action");
+          var t = findTrip(id); if(!t) return;
+          if(action === "add-stop"){
+            t.stops.push(""); save(); renderTrips();
+            var card2 = tripList.querySelector('[data-id="' + id + '"]');
+            var inputs = card2.querySelectorAll('input[data-field="stop"]');
+            if(inputs.length) inputs[inputs.length-1].focus();
+          } else if(action === "del-stop"){
+            t.stops.splice(+btn.getAttribute("data-stop"), 1);
+            save(); renderTrips(); renderOverview(); updatePreview();
+          } else if(action === "note-chip"){
+            var note = btn.getAttribute("data-note");
+            t.note = (t.note === note) ? "" : note;
+            save(); renderTrips(); updatePreview();
+          } else if(action === "del-trip"){
+            var summary = routeSummary(t) || "（尚未填寫地點）";
+            confirmModal("刪除這一趟？",
+              shortDate(selectedDate) + " " + summary + (t.amount ? "　" + money(t.amount) : "") + "\n刪除後無法復原。",
+              "刪除", function(){
+                var day = getDay(selectedDate, true);
+                day.trips = day.trips.filter(function(x){ return x.id !== id; });
+                save(); renderAll(); toast("已刪除這一趟");
+              });
+          }
+        });
+      });
+    });
+  }
+  function renderOverview(){
+    var dates = recordedDates().slice().reverse();
+    var gTotal = 0, gFuel = 0;
+    dates.forEach(function(d){ gTotal += dayTotal(d); gFuel += num(state.days[d].fuel); });
+    $("grandTotal").textContent = money(gTotal);
+    $("grandFuel").textContent = money(gFuel);
+    $("grandNet").textContent = money(gTotal - gFuel);
+    var box = $("overviewList");
+    if(!dates.length){
+      box.innerHTML = '<p class="section-note" style="margin:8px 0 0">目前還沒有任何紀錄。</p>';
+      return;
+    }
+    box.innerHTML = dates.map(function(d){
+      var day = state.days[d], total = dayTotal(d), fuel = num(day.fuel);
+      var mid = day.trips.length ? day.trips.length + " 趟" : "休假";
+      if(fuel) mid += "・加油 " + money(fuel);
+      return '<button type="button" class="overview-row" data-date="' + d + '">' +
+        '<span class="ov-date">' + shortDate(d) + "<small>星期" + weekdayOf(d) + "</small></span>" +
+        '<span class="ov-mid">' + mid + "</span>" +
+        '<span class="ov-amt"><b>' + money(total) + "</b><small>淨額 " + money(total-fuel) + "</small></span>" +
+      "</button>";
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll(".overview-row"), function(row){
+      row.addEventListener("click", function(){
+        gotoDate(row.getAttribute("data-date"));
+        window.scrollTo({ top:0, behavior:"smooth" });
+      });
+    });
+  }
+  function gotoDate(d){
+    selectedDate = d;
+    dateInput.value = d;
+    renderDayHeader(); renderTrips(); renderChips(); renderOverview();
+    syncNewTimeIfPristine();
+  }
+  function moveTrip(id, targetDate){
+    var from = getDay(selectedDate, true);
+    var idx = -1;
+    from.trips.forEach(function(t,i){ if(t.id===id) idx=i; });
+    if(idx < 0) return;
+    var trip = from.trips.splice(idx,1)[0];
+    getDay(targetDate, true).trips.push(trip);
+    save();
+    gotoDate(targetDate);
+    toast("已搬到 " + shortDate(targetDate));
+  }
+  /* ---------- 上方新增表單 ---------- */
+  function collectNewStops(){
+    return Array.prototype.map.call(
+      document.querySelectorAll("#newStops input"), function(i){ return i.value; });
+  }
+  function renderNewStops(values){
+    var box = $("newStops");
+    box.innerHTML = values.map(function(s, si){
+      return '<div class="stop-row">' +
+        '<input type="text" value="' + esc(s) + '" placeholder="中途轉停地點（可留空）" aria-label="中途轉停 ' + (si+1) + '">' +
+        '<button type="button" class="stop-del" data-stop="' + si + '" aria-label="刪除這個轉停點">×</button>' +
+      "</div>";
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll(".stop-del"), function(btn){
+      btn.addEventListener("click", function(){
+        var vals = collectNewStops();
+        vals.splice(+btn.getAttribute("data-stop"), 1);
+        if(!vals.length) vals = [""];
+        renderNewStops(vals);
+      });
+    });
+  }
+  function syncNewNoteChips(){
+    Array.prototype.forEach.call(document.querySelectorAll("#newNoteChips .note-chip"), function(chip){
+      chip.classList.toggle("on", chip.getAttribute("data-note") === $("newNote").value);
+    });
+  }
+  function newFormPristine(){
+    return !$("newFrom").value && !$("newTo").value && !$("newAmount").value &&
+      !$("newNote").value && collectNewStops().every(function(s){ return !s.trim(); });
+  }
+  function syncNewTimeIfPristine(){
+    if(newFormPristine()) $("newTime").value = selectedDate===todayStr() ? nowTime() : "";
+  }
+  function resetNewForm(){
+    $("newTime").value = selectedDate===todayStr() ? nowTime() : "";
+    $("newAmount").value = "";
+    $("newFrom").value = "";
+    $("newTo").value = "";
+    $("newNote").value = "";
+    renderNewStops([""]);
+    syncNewNoteChips();
+  }
+  function saveNewTrip(){
+    var from = $("newFrom").value.trim();
+    var to = $("newTo").value.trim();
+    var amount = num($("newAmount").value);
+    var stops = collectNewStops().map(function(s){ return s.trim(); }).filter(Boolean);
+    if(!from && !to && !amount && !stops.length){
+      toast("請先填出發點、目的點或金額");
+      $("newFrom").focus();
+      return;
+    }
+    var day = getDay(selectedDate, true);
+    day.trips.push({
+      id: uid(), time: $("newTime").value, from: from, stops: stops,
+      to: to, amount: amount, note: $("newNote").value.trim()
+    });
+    save(); renderAll(); resetNewForm();
+    toast("已儲存這一趟（" + shortDate(selectedDate) + "）");
+  }
+  function scrollToInput(){
+    $("inputCard").scrollIntoView({ behavior:"smooth", block:"start" });
+    setTimeout(function(){ $("newFrom").focus(); }, 350);
+  }
+  function bindNewForm(){
+    var fillNow = function(){ if(!$("newTime").value) $("newTime").value = nowTime(); };
+    $("newTime").addEventListener("click", fillNow);
+    $("newTime").addEventListener("focus", fillNow);
+    $("addNewStop").addEventListener("click", function(){
+      var vals = collectNewStops(); vals.push("");
+      renderNewStops(vals);
+      var inputs = document.querySelectorAll("#newStops input");
+      if(inputs.length) inputs[inputs.length-1].focus();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#newNoteChips .note-chip"), function(chip){
+      chip.addEventListener("click", function(){
+        var note = chip.getAttribute("data-note");
+        $("newNote").value = ($("newNote").value === note) ? "" : note;
+        syncNewNoteChips();
+      });
+    });
+    $("newNote").addEventListener("input", syncNewNoteChips);
+    $("saveTripBtn").addEventListener("click", saveNewTrip);
+  }
+
+  /* ---------- 日期控制 ---------- */
+  dateInput.addEventListener("change", function(){
+    if(dateInput.value) gotoDate(dateInput.value);
+  });
+  $("prevDay").addEventListener("click", function(){ gotoDate(shiftDate(selectedDate,-1)); });
+  $("nextDay").addEventListener("click", function(){ gotoDate(shiftDate(selectedDate, 1)); });
+  $("todayBtn").addEventListener("click", function(){ gotoDate(todayStr()); });
+  fuelInput.addEventListener("input", function(){
+    getDay(selectedDate, true).fuel = num(fuelInput.value);
+    save(); renderDayHeader(); renderChips(); renderOverview(); updatePreview();
+  });
+  $("stickyAddBtn").addEventListener("click", scrollToInput);
+
+  /* ---------- 匯出 ---------- */
+  function exportRange(){
+    var start = $("exportStart").value, end = $("exportEnd").value;
+    if(!start || !end) return null;
+    if(start > end){ var tmp=start; start=end; end=tmp; }
+    var days = [];
+    var cur = start, guard = 0;
+    while(cur <= end && guard < 1096){
+      days.push(cur);
+      cur = shiftDate(cur, 1);
+      guard++;
+    }
+    return days;
+  }
+  function buildTextExport(){
+    var days = exportRange();
+    if(!days) return "";
+    var lines = [], gTotal = 0, gFuel = 0;
+    days.forEach(function(d){
+      var day = getDay(d), total = dayTotal(d), fuel = num(day.fuel);
+      gTotal += total; gFuel += fuel;
+      lines.push(shortDate(d) + "（" + weekdayOf(d) + "）");
+      if(!day.trips.length){
+        lines.push("休假");
+      } else {
+        day.trips.forEach(function(t){
+          var line = "";
+          if(t.time) line += t.time + " ";
+          line += routeSummary(t) || "（未填地點）";
+          line += " " + money(t.amount);
+          if(t.note) line += "（" + t.note + "）";
+          lines.push(line);
+        });
+        lines.push("合計：" + money(total));
+      }
+      if(fuel) lines.push("加油費：" + money(fuel));
+      if(day.trips.length && fuel) lines.push("淨額：" + money(total-fuel));
+      lines.push("");
+    });
+    lines.push("收入總計：" + money(gTotal));
+    lines.push("加油費總計：" + money(gFuel));
+    lines.push("淨額總計：" + money(gTotal-gFuel));
+    return lines.join("\n");
+  }
+  function csvCell(v){
+    var s = String(v==null?"":v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  }
+  function buildCsv(){
+    var days = exportRange();
+    if(!days) return "";
+    var rows = [["日期","星期","時間","出發點","中途轉停","目的點","金額","備註","加油費","每日合計"]];
+    var gTotal = 0, gFuel = 0;
+    days.forEach(function(d){
+      var day = getDay(d), total = dayTotal(d), fuel = num(day.fuel);
+      gTotal += total; gFuel += fuel;
+      if(!day.trips.length){
+        rows.push([d, weekdayOf(d), "", "", "", "休假", "", "", fuel||"", 0]);
+      } else {
+        day.trips.forEach(function(t, i){
+          rows.push([d, weekdayOf(d), t.time, t.from, t.stops.filter(Boolean).join(" ➡️ "), t.to,
+            t.amount||0, t.note, i===0 ? (fuel||"") : "", i===0 ? total : ""]);
+        });
+      }
+    });
+    rows.push([]);
+    rows.push(["收入總計","","","","","",gTotal,"","",""]);
+    rows.push(["加油費總計","","","","","","","",gFuel,""]);
+    rows.push(["淨額總計","","","","","",gTotal-gFuel,"","",""]);
+    return "\ufeff" + rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
+  }
+  function downloadBlob(content, filename, type){
+    var blob = new Blob([content], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  }
+  function rangeSuffix(){
+    return ($("exportStart").value||"") + "_" + ($("exportEnd").value||"");
+  }
+  function updatePreview(){
+    $("previewBox").value = buildTextExport();
+  }
+  $("exportStart").addEventListener("change", updatePreview);
+  $("exportEnd").addEventListener("change", updatePreview);
+  $("csvBtn").addEventListener("click", function(){
+    if(!exportRange()){ toast("請先選匯出起訖日期"); return; }
+    downloadBlob(buildCsv(), "行車紀錄_" + rangeSuffix() + ".csv", "text/csv;charset=utf-8");
+    toast("CSV 已下載");
+  });
+  $("copyTextBtn").addEventListener("click", function(){
+    var text = buildTextExport();
+    if(!text){ toast("請先選匯出起訖日期"); return; }
+    $("previewBox").value = text;
+    $("previewWrap").open = true;
+    function done(){ toast("已複製，可貼到 LINE"); }
+    function fallback(){
+      var box = $("previewBox");
+      box.focus(); box.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ toast("複製失敗，請長按下方文字手動複製"); }
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  });
+  $("backupBtn").addEventListener("click", function(){
+    downloadBlob(JSON.stringify(state, null, 2), "行車紀錄備份_" + todayStr() + ".json", "application/json");
+    toast("備份檔已下載");
+  });
+  $("importBtn").addEventListener("click", function(){ $("importFile").click(); });
+  $("importFile").addEventListener("change", function(){
+    var file = $("importFile").files[0];
+    $("importFile").value = "";
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var data;
+      try{ data = JSON.parse(String(reader.result)); }
+      catch(e){ toast("這個檔案讀不出來，請選備份的 JSON 檔"); return; }
+      if(!data || typeof data.days !== "object" || data.days === null){
+        toast("這不是行車紀錄的備份檔"); return;
+      }
+      var count = Object.keys(data.days).length;
+      confirmModal("匯入備份？",
+        "備份裡有 " + count + " 天的資料。\n匯入後會取代目前所有紀錄，建議先匯出目前的備份。",
+        "匯入取代", function(){
+          state = normalize(data);
+          save(); initExportRange(); renderAll();
+          toast("備份已匯入");
+        });
+    };
+    reader.readAsText(file);
+  });
+  $("downloadAppBtn").addEventListener("click", function(){
+    var clone = document.documentElement.cloneNode(true);
+    ["tripList","overviewList","recentChips","newStops"].forEach(function(id){
+      var el = clone.querySelector("#" + id);
+      if(el) el.innerHTML = "";
+    });
+    Array.prototype.forEach.call(clone.querySelectorAll("#newNoteChips .note-chip"), function(chip){
+      chip.className = "note-chip";
+    });
+    var preview = clone.querySelector("#previewBox");
+    if(preview) preview.textContent = "";
+    var toastEl = clone.querySelector("#toast");
+    if(toastEl){ toastEl.textContent = ""; toastEl.className = "toast"; }
+    var modal = clone.querySelector("#modalBack");
+    if(modal) modal.className = "modal-back";
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    var marker = "window.__EMBEDDED__" + "=null;";
+    html = html.replace(marker, "window.__EMBEDDED__=" + JSON.stringify(state).replace(/</g,"\\u003c") + ";");
+    downloadBlob(html, "每日行車紀錄.html", "text/html;charset=utf-8");
+    toast("App 檔案已下載，存到手機後用瀏覽器開啟");
+  });
+  $("restoreSeedBtn").addEventListener("click", function(){
+    confirmModal("還原預填資料？",
+      "會清除目前所有紀錄，回到最初預填的 12/01～12/11 資料。\n建議先匯出備份。",
+      "還原", function(){
+        state = seedData();
+        save(); initExportRange(); gotoDate(todayStr()); renderAll();
+        toast("已還原預填資料");
+      });
+  });
+
+  /* ---------- 確認視窗與提示 ---------- */
+  var modalCallback = null;
+  function confirmModal(title, text, okLabel, cb){
+    $("modalTitle").textContent = title;
+    $("modalText").textContent = text;
+    $("modalOk").textContent = okLabel || "確定";
+    modalCallback = cb;
+    $("modalBack").classList.add("open");
+  }
+  function closeModal(){
+    $("modalBack").classList.remove("open");
+    modalCallback = null;
+  }
+  $("modalCancel").addEventListener("click", closeModal);
+  $("modalBack").addEventListener("click", function(e){
+    if(e.target === $("modalBack")) closeModal();
+  });
+  $("modalOk").addEventListener("click", function(){
+    var cb = modalCallback;
+    closeModal();
+    if(cb) cb();
+  });
+  var toastTimer = null;
+  function toast(msg){
+    var el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+  }
+
+  /* ---------- 初始化 ---------- */
+  function initExportRange(){
+    var dates = recordedDates();
+    if(dates.length){
+      $("exportStart").value = dates[0];
+      $("exportEnd").value = dates[dates.length-1];
+    } else {
+      $("exportStart").value = todayStr();
+      $("exportEnd").value = todayStr();
+    }
+  }
+  initExportRange();
+  bindNewForm();
+  resetNewForm();
+  renderAll();
+  save();
+})();
+</script>
+</body>
+</html>
